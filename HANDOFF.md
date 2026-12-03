@@ -1,0 +1,156 @@
+# Handoff: state on 2026-12-04 and what to do next
+
+Read this first, then PLAN.md (the full design) and SPIKES.md (what was measured on the phone).
+
+## Where things stand
+
+| Phase | State |
+|---|---|
+| 0 Spikes | Done. S0/S1/S2 passed; S3 led to the hidden-mpv clipper (PLAN.md §5.3 "Update 2026-12-04") |
+| 1 Core port | Done. `lib/core` matches the desktop Python (`tools/reference/app`) on fixtures + the full dictionary (CI) |
+| 2 Player MVP | Done, tested on the iPhone: library → episodes → player, tap lookup, resume |
+| 2b Jimaku | Done, tested: "Find on Jimaku" works; the next episode fetches its subtitles by itself |
+| 3 Anki mining | Done, tested (CI #8): card looks right; TTS word audio and the sentence clip both work |
+| 4–6 | Not started (see the end of this file) |
+
+User feedback on build #8 (iPhone, iOS 27.2) gives two issues to fix first. They're below.
+
+## Ground rules (from the user)
+
+- **Commit and push to `origin main` yourself after each update.** No PRs. End commit messages with the
+  `Co-Authored-By` trailer the harness gives you.
+- The user tests by installing the CI artifact `Kagayaku-ipa-N` (GitHub Actions, public repo
+  r-rozenvalds/ios-vocab-miner) with Sideloadly, then sends back the Diagnostics → Log text. Tell them the run
+  number and what to test. CI status can be read without auth:
+  `curl -s "https://api.github.com/repos/r-rozenvalds/ios-vocab-miner/actions/runs?head_sha=<sha>"`.
+- The user prefers **several features per test build** to one build per small change.
+- There's no Mac. The Swift code (`ios/Runner/AppDelegate.swift`, which also holds the TTS channel) only compiles
+  in CI. Keep new native code in that file: it's already in the Xcode project.
+- **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
+
+## Issue 1: "Is the next episode button supposed to skip 5 seconds?"
+
+The ⏭ button (`Icons.skip_next`, tooltip "Next line") in `lib/ui/player_screen.dart` (`_chrome()`) jumps to the
+next subtitle line's start. It looks like a next-episode button. With mis-timed or sparse subtitles, it seems to
+skip a few seconds.
+
+To fix:
+1. Make the line buttons look like line navigation. For example, use `Icons.keyboard_arrow_left`/`right`, or
+   small "‹ line"/"line ›" text buttons next to "replay line". Keep the swipe on the subtitle line.
+2. Add real previous/next **episode** navigation:
+   - Pass the show's episode list and the index to `PlayerScreen`. `EpisodesScreen` in `library_screen.dart` has
+     `widget.show.episodes`.
+   - Add ⏮/⏭ episode buttons in the top bar.
+   - Near the end, or on `completed`, show a "Next episode" prompt.
+   - Switch with `Navigator.pushReplacement`, so position saving and dispose still run.
+
+## Issue 2: Jimaku subtitles stop matching after scrubbing further into the episode
+
+The start of the episode matched. Further in, the lines are off. The offset isn't constant, so the existing
+±0.1 s/±1 s delay buttons (long-press = 1 s) can't fix the whole episode.
+
+Likely causes, in order:
+- (a) **A different release with a different cut:** an extra or missing scene, a different OP/ED length, a
+  recap or eyecatch. The result is a constant offset that **steps** at a cut point.
+- (b) **A frame-rate mismatch:** a 25 fps (PAL) timed file against a 23.976 fps video gives an offset that
+  **grows linearly**, about 4%, roughly 1 minute by the end.
+- (c) A bug: unlikely, because `_currentText` is stateless (`track.lineAt(_pos)` with `track.delay`). Still,
+  confirm that `_pos` follows seeks, and that `delay` isn't reset by `_register` when a track is reloaded.
+
+**Diagnose first:**
+- The log line `jimaku: <file name>: N lines` names the file that was picked. Judas releases are BD-based.
+- Offline, use Python and the Jimaku API (the key comes from the user, not the repo). Download several Bocchi E01
+  files (BDRip, Recluse BD, HDTV, SubsPlease, Netflix) and compare their line start times pairwise: is the
+  difference a constant, a step, or linear?
+- Ask the user whether the mismatch is a jump at one point or grows steadily. Ask them to try a 2nd/3rd candidate.
+
+**Fixes, in order of value/cost:**
+1. **Quick candidate switch:**
+   - The subtitle menu lists the other ranked Jimaku files for this episode. Keep the last `files()` result and
+     add "Other Jimaku files" with one-tap loading.
+   - Remember per show which release pattern worked (the group tag / source token from `releaseTokens`). Rank it
+     first for the next episodes: `jimakuEntryFor` → store `{entry, pattern}`.
+2. **Duration sanity in ranking:**
+   - Download the top ~5 candidates (about 40 KB each, cached by `JimakuClient.download`).
+   - Penalize files whose last line ends after the video's duration, or much earlier than it.
+3. **"Sync here" with anchors (handles steps and drift):**
+   - Replace the single `SubTrack.delay` with a time map: a list of (subtitle ms → video ms) anchors.
+     - With 1 anchor it behaves exactly like `delay`.
+     - With ≥2 anchors it's piecewise linear, with the edge offsets held flat beyond the ends.
+   - `videoStart/videoEnd/lineAt/nearestIndex/overlapping` in `lib/core/subtitles/model.dart` go through it.
+   - Keep the desktop parity tests passing: the default is an empty map, which means delay 0.
+   - UI: a "Sync" button. When the user hears a line, it shows the 5 nearest lines; tapping the one being spoken
+     adds an anchor at the current position. Save anchors per episode in settings (`delay:<key>` → `map:<key>`).
+4. **Automatic audio alignment (bigger task):**
+   - Use the hidden-mpv PCM trick from `SentenceClipper` (`lib/anki/media.dart`) at 8 kHz mono.
+   - Sample ~6 windows of ~40 s spread over the episode. Each pays a stream open of 2–6 s, so run in the background.
+   - Run a simple VAD (frame energy in the 300–3000 Hz band + a threshold) → speech mask. Cross-correlate it with
+     the subtitle line mask over ±30 s per window → one offset per window.
+   - Fit constant / step / linear → anchors for the time map. Toast "Synced automatically", with undo.
+   - Prototype on Windows first (see "Testing mpv on Windows").
+
+The desktop `estimateOffset` (`lib/core/subtitles/sync.dart`) aligns against an English *subtitle* track. It only
+helps when an English file exists, which isn't the case for Bocchi (Judas).
+
+## Testing mpv on Windows (no phone needed)
+
+The desktop app's libmpv is at `../kagayaku/resources/bin/libmpv-2.dll`, and `../kagayaku/.venv` has python-mpv.
+`ffmpeg` is installed. `tools/mpv_cliptest.py` sets the same options as `SentenceClipper` (with media_kit's
+`keep-open=yes` / `idle=yes`) and checks the WAV.
+
+```
+ffmpeg -f lavfi -i "sine=frequency=440:duration=60" ... test.mkv     # see git history / the script for the full line
+../kagayaku/.venv/Scripts/python.exe tools/mpv_cliptest.py test.mkv out.wav
+```
+
+Measured: 5.5 s of audio in 30 ms; `eof-reached` fires at `end`; the header is finished on terminate
+(WAVE_FORMAT_EXTENSIBLE, handled by `normalizeWav`).
+
+## Code map (phase 2–3 additions)
+
+- `lib/app/`:
+  - `services.dart`: `AppServices.instance` (settings, media server, dictionary, card queue, clipper, voice).
+  - `settings.dart`: JSON settings, per-episode state, Jimaku key/entries, Anki deck/type.
+  - `library.dart`: shows and episodes from TorBox.
+  - `dictionary_service.dart`: unpacks the bundled gzipped db.
+- `lib/ui/`:
+  - `library_screen.dart`, `player_screen.dart` (subtitle source choice, lookup, ＋ Anki → `_addCard`).
+  - `subtitle_view.dart`, `lookup_panel.dart`, `jimaku_sheet.dart`, `anki_queue.dart`.
+- `lib/subs/jimaku.dart`: the API client, zip extraction, `rankForEpisode` and `releaseTokens`.
+- `lib/anki/`:
+  - `media.dart`: `scaleScreenshot`, `normalizeWav`, `SentenceClipper` (hidden mpv), `WordVoice` (the
+    `kagayaku/tts` channel).
+  - `card_queue.dart`: the persistent queue and the AnkiMobile addnote/x-success round trip.
+- `lib/spike/`: the phase-0 diagnostics, still reachable from the library menu → Diagnostics.
+  - `log.dart` is the app log.
+  - `media_server.dart` serves card media on 127.0.0.1:8787.
+- CI (`.github/workflows/ios.yml`):
+  - The test job: analyze, fixture freshness, tests, full-dictionary parity, then gzips the dictionary as an artifact.
+  - The ios job: puts it in `assets/dictionary/` and builds the unsigned .ipa.
+
+## Pitfalls already hit
+
+- Bash heredocs that contain Python with mixed quotes broke twice. Write the edit script to the scratchpad with
+  the Write tool and run it with `python -X utf8 script.py`. Plain `python` uses cp1252 on this machine.
+- Dart sort isn't stable; the core uses `stableSort`. Python `re` semantics are emulated in `pyre.dart`.
+- media_kit: call `setProperty` only after initialization (the default `waitForInitialization`). Earlier it
+  crashed natively. mpv runs with `keep-open=yes`, and completion is reported via `eof-reached`.
+- Hide media_kit's own `SubtitleView` when importing (`hide SubtitleView`); the app draws its own.
+- Any test touching `CardQueue` needs `TestWidgetsFlutterBinding.ensureInitialized()` (lifecycle observer).
+- The first player build saved `sub: 'emb:auto'` for opened episodes. That value is ignored on purpose (it was
+  mpv's English pick).
+- Flutter is at `C:\Users\User\flutter\bin\flutter` (3.50.1). Import `package:material_ui/material_ui.dart`;
+  the old flutter/material import is deprecated in this SDK.
+
+## After the two issues: remaining phases (PLAN.md §7)
+
+- **4. Away from home:**
+  - Background download of an episode and its subtitles to the phone (`background_downloader`); downloaded
+    episodes play, mine and clip locally, which is instant.
+  - Offline mode; a mobile-data rule (ask/allow/never) with the file size shown.
+  - A known-words Gist: the desktop publishes it, the phone reads it (`lib/core/known.dart` already ports the
+    logic).
+- **5. Study features:** known/new word underlines; i+1 sentences; coverage per episode; mining from a
+  transcript list; history; OP/ED skip (`songRegion` / chapters are ported).
+- **6. Polish:** magnet sharing to TorBox (`createtorrent`), a settings screen (subtitle size, pause on lookup,
+  voice choice via the `voices` channel method), log viewer cleanup.
