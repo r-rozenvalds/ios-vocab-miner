@@ -186,12 +186,18 @@ class _TorboxTabState extends State<TorboxTab> {
                             tooltip: 'Check HTTP range support',
                             icon: const Icon(Icons.network_check),
                             onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger.showSnackBar(SnackBar(content: Text('Checking ${f.name}…')));
                               log('range check ${f.name}…');
+                              String result;
                               try {
-                                log('range check: ${await client.checkRange(client.permalink(t.id, f.id))}');
+                                result = await client.checkRange(client.permalink(t.id, f.id)).timeout(const Duration(seconds: 20));
                               } catch (e) {
-                                log('range check failed: $e');
+                                result = 'failed: $e';
                               }
+                              log('range check: $result');
+                              messenger.hideCurrentSnackBar();
+                              messenger.showSnackBar(SnackBar(content: Text('Range check: $result'), duration: const Duration(seconds: 8)));
                             },
                           )
                         : null,
@@ -249,8 +255,10 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Future<void> _open() async {
     // Japanese audio and subtitles first, as on desktop.
-    await _native.setProperty('alang', 'ja,jpn,jp', waitForInitialization: false);
-    await _native.setProperty('slang', 'ja,jpn,jp', waitForInitialization: false);
+    // Must wait for initialization: before that media_kit's mpv handle is nullptr and mpv crashes natively.
+    await _native.setProperty('alang', 'ja,jpn,jp');
+    await _native.setProperty('slang', 'ja,jpn,jp');
+    if (!mounted) return;
     _startup.start();
     log('S1: opening ${widget.title}');
     await _player.open(Media(widget.url));
@@ -261,6 +269,7 @@ class _PlayerPageState extends State<PlayerPage> {
       final parts = <String>[];
       for (final name in ['hwdec-current', 'video-codec', 'video-params/pixelformat', 'width', 'height', 'audio-codec-name',
           'aid', 'sid', 'demuxer-cache-duration', 'cache-speed']) {
+        if (!mounted) return;
         final v = await _native.getProperty(name);
         parts.add('$name=$v');
       }
@@ -282,6 +291,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void dispose() {
     _poll?.cancel();
+    log('S1: closing player');
     for (final s in _subs) {
       s.cancel();
     }
