@@ -1,7 +1,6 @@
 // The player: TorBox stream via mpv, the app's own Japanese subtitle line (tap a word to look it up), line
 // navigation, subtitle/audio track choice, subtitle delay and resume.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,31 +12,34 @@ import '../app/library.dart';
 import '../app/services.dart';
 import '../app/settings.dart';
 import '../core/dictionary/translator.dart';
+import '../core/subtitles/episodes.dart';
 import '../core/subtitles/model.dart';
 import '../core/subtitles/parser.dart';
 import '../spike/log.dart';
+import '../subs/jimaku.dart';
 import '../torbox/client.dart';
+import 'jimaku_sheet.dart';
 import 'lookup_panel.dart';
 import 'subtitle_view.dart';
 
-/// Where the Japanese line comes from: a subtitle file from the torrent (full track: line navigation, later the
-/// transcript), an embedded track decoded by mpv (current line only), or nothing.
+/// Where the Japanese line comes from: a whole subtitle file (from the torrent or Jimaku: line navigation, later
+/// the transcript), an embedded track decoded by mpv (current line only), or nothing.
 sealed class SubSource {
   const SubSource();
   String get key;
 }
 
-class FileSub extends SubSource {
-  const FileSub(this.file, this.track);
-  final TorboxFile file;
-  final SubTrack track;
+class TrackSub extends SubSource {
+  const TrackSub(this.key, this.label, this.track);
   @override
-  String get key => 'file:${file.id}';
+  final String key; // file:<torbox file id> or jimaku:<entry id>:<file name>
+  final String label;
+  final SubTrack track;
 }
 
 class EmbeddedSub extends SubSource {
   const EmbeddedSub(this.trackId);
-  final String trackId; // mpv sid, or 'auto'
+  final String trackId; // mpv sid
   @override
   String get key => 'emb:$trackId';
 }
@@ -48,9 +50,12 @@ class NoSub extends SubSource {
   String get key => 'none';
 }
 
+const _jaCodes = {'ja', 'jpn', 'jp', 'japanese'};
+
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.episode});
+  const PlayerScreen({super.key, required this.episode, this.showTitle = ''});
   final Episode episode;
+  final String showTitle;
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
@@ -66,12 +71,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Duration _pos = Duration.zero, _dur = Duration.zero;
   bool _playing = false, _buffering = true;
   List<String> _embeddedText = const [];
-  SubSource _source = const EmbeddedSub('auto');
-  final Map<int, SubTrack> _fileTracks = {}; // downloaded subtitle files, by TorBox file id
+  SubSource _source = const NoSub();
+  final Map<String, TrackSub> _tracks = {}; // whole subtitle files loaded so far, by key
+  final Map<String, JimakuFile> _jimakuFile = {}; // to reload a Jimaku track next time
   int _embeddedDelay = 0; // ms, for mpv's sub-delay
   bool _resumed = false;
   Timer? _saveTimer, _hideTimer;
   bool _controls = true;
+  String _subStatus = 'Looking for Japanese subtitles…';
+  bool _needJapanese = false; // nothing Japanese found: offer Jimaku
+  bool _userChose = false; // remember the source only when the user picked it
 
   // Lookup state
   List<LookupResult>? _results;
@@ -125,50 +134,189 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted) return;
     log('player: opening ${widget.episode.file.name}');
     await _player.open(Media(client.permalink(widget.episode.torrent.id, widget.episode.file.id)));
-    _loadFileSubs(client, saved);
+    // mpv would otherwise pick the default-flagged track, often English, and we'd show it as "Japanese".
+    await _player.setSubtitleTrack(SubtitleTrack.no());
+    try {
+      await _chooseInitialSubs(client, saved);
+    } catch (e) {
+      log('subs: $e');
+    }
+    if (mounted) setState(() => _subStatus = '');
   }
 
-  /// Downloads the torrent's Japanese subtitle files; switches to the first one that really is Japanese, unless the
-  /// user chose another source for this episode before.
-  Future<void> _loadFileSubs(TorboxClient client, Map<String, dynamic> saved) async {
+  // ------------------------------------------------------------------ choosing the Japanese subtitles
+
+  /// The remembered choice, else a Japanese file in the torrent, else a Japanese embedded track, else the show's
+  /// Jimaku entry. Never a non-Japanese track: with nothing found, the player offers a Jimaku search instead.
+  Future<void> _chooseInitialSubs(TorboxClient client, Map<String, dynamic> saved) async {
     final want = saved['sub'] as String?;
+    final files = await _loadTorrentSubs(client, saved);
+    if (!mounted) return;
+
+    if (want != null) {
+      if (want == 'none') return _select(const NoSub(), save: false);
+      if (_tracks[want] case final t?) return _select(t, save: false);
+      if (want.startsWith('jimaku:') && saved['jimaku_url'] is String) {
+        final t = await _loadJimakuSaved(want, saved);
+        if (t != null) return _select(t, save: false);
+      }
+      // 'emb:auto' was saved by the first player build: mpv's own pick, often English. Ignore it.
+      if (want.startsWith('emb:') && want != 'emb:auto' && await _waitForTracks()) {
+        final id = want.substring(4);
+        if (_player.state.tracks.subtitle.any((t) => t.id == id)) return _select(EmbeddedSub(id), save: false);
+      }
+    }
+
+    final jaFile = files.where((t) => t.track.language == 'ja').firstOrNull;
+    if (jaFile != null) return _select(jaFile, save: false);
+
+    if (mounted) setState(() => _subStatus = 'Checking embedded subtitles…');
+    if (await _waitForTracks()) {
+      final ja = _player.state.tracks.subtitle.where((t) => _jaCodes.contains(t.language?.toLowerCase())).toList()
+        // Plain Japanese before SDH / CC (sound descriptions in brackets).
+        ..sort((a, b) => _isSdh(a).compareTo(_isSdh(b)));
+      if (ja.isNotEmpty) return _select(EmbeddedSub(ja.first.id), save: false);
+    }
+
+    final entry = _services.settings.jimakuEntryFor(widget.episode.torrent.id);
+    if (entry != null && _services.settings.jimakuKey.isNotEmpty) {
+      if (mounted) setState(() => _subStatus = 'Fetching subtitles from Jimaku…');
+      final t = await _autoJimaku(entry);
+      if (t != null) return _select(t, save: false);
+    }
+    log('subs: no Japanese subtitles found');
+    if (mounted) setState(() => _needJapanese = true);
+  }
+
+  int _isSdh(SubtitleTrack t) => RegExp(r'sdh|cc|hearing', caseSensitive: false).hasMatch(t.title ?? '') ? 1 : 0;
+
+  /// Downloads the torrent's subtitle files that belong to this episode.
+  Future<List<TrackSub>> _loadTorrentSubs(TorboxClient client, Map<String, dynamic> saved) async {
+    final out = <TrackSub>[];
     for (final f in [...widget.episode.japaneseCandidates, ...widget.episode.englishCandidates]) {
       try {
         final bytes = await client.download(widget.episode.torrent.id, f.id);
-        final track = loadSubtitleFile(bytes, f.name, source: 'file:${f.id}');
-        track.delay = (saved['delay:${f.id}'] as int?) ?? 0;
-        _fileTracks[f.id] = track;
-        log('subs: ${f.name}: ${track.lines.length} lines, language ${track.language}');
-        if (!mounted) return;
-        final chosen = want == null ? track.language == 'ja' && _source is! FileSub : want == 'file:${f.id}';
-        if (chosen) await _select(FileSub(f, track), save: false);
-        setState(() {});
+        final key = 'file:${f.id}';
+        final t = TrackSub(key, f.name, loadSubtitleFile(bytes, f.name, source: key));
+        _register(t, saved);
+        out.add(t);
+        log('subs: ${f.name}: ${t.track.lines.length} lines, language ${t.track.language}');
       } catch (e) {
         log('subs: ${f.name} failed: $e');
       }
     }
-    if (want != null && want.startsWith('emb:') && mounted) {
-      await _select(EmbeddedSub(want.substring(4)), save: false);
-    } else if (want == 'none' && mounted) {
-      await _select(const NoSub(), save: false);
+    return out;
+  }
+
+  void _register(TrackSub t, Map<String, dynamic> saved) {
+    t.track.delay = (saved['delay:${t.key}'] as int?) ?? 0;
+    _tracks[t.key] = t;
+  }
+
+  /// True once mpv has listed the file's tracks (false after 20 s, e.g. a dead link).
+  Future<bool> _waitForTracks() async {
+    bool loaded(Tracks t) => t.audio.length > 2 || t.video.length > 2;
+    if (loaded(_player.state.tracks)) return true;
+    try {
+      await _player.stream.tracks.firstWhere(loaded).timeout(const Duration(seconds: 20));
+      return true;
+    } catch (_) {
+      return false;
     }
+  }
+
+  JimakuClient get _jimaku => JimakuClient(_services.settings.jimakuKey);
+
+  /// The best file of the remembered Jimaku entry for this episode.
+  Future<TrackSub?> _autoJimaku(int entryId) async {
+    try {
+      final files = await _jimaku.files(entryId, episode: widget.episode.number);
+      final ranked = rankForEpisode(files.where((f) => f.isSubtitle || f.isArchive).toList(), (f) => f.name,
+          widget.episode.number, videoName: widget.episode.file.name);
+      log('jimaku: entry $entryId episode ${widget.episode.number}: ${ranked.length} candidates');
+      if (ranked.isEmpty) return null;
+      return await _loadJimaku(entryId, ranked.first);
+    } catch (e) {
+      log('jimaku: $e');
+      return null;
+    }
+  }
+
+  Future<TrackSub?> _loadJimakuSaved(String key, Map<String, dynamic> saved) async {
+    try {
+      final entry = int.parse(key.split(':')[1]);
+      return await _loadJimaku(entry, JimakuFile(saved['jimaku_url'] as String, saved['jimaku_name'] as String? ?? '', 0));
+    } catch (e) {
+      log('jimaku: reloading $key failed: $e');
+      return null;
+    }
+  }
+
+  /// Downloads a Jimaku file (or the right file inside a zip) and turns it into a track.
+  Future<TrackSub> _loadJimaku(int entryId, JimakuFile f) async {
+    var bytes = await _jimaku.download(f);
+    var name = f.name;
+    if (f.isArchive) {
+      final inner = rankForEpisode(subtitlesInZip(bytes), (x) => x.$1, widget.episode.number, videoName: widget.episode.file.name);
+      if (inner.isEmpty) throw JimakuException('No subtitle for this episode in ${f.name}');
+      (name, bytes) = inner.first;
+    }
+    final key = 'jimaku:$entryId:$name';
+    final track = loadSubtitleFile(bytes, name.split('/').last, source: key);
+    if (track.language != 'en') track.language = 'ja'; // Jimaku is Japanese subtitles; trust it over the guess
+    final t = TrackSub(key, name.split('/').last, track);
+    _register(t, _services.settings.episode(_key));
+    _jimakuFile[key] = f;
+    log('jimaku: $name: ${track.lines.length} lines');
+    return t;
+  }
+
+  Future<void> _searchJimaku() async {
+    final wasPlaying = _playing;
+    _player.pause();
+    final picked = await pickJimakuFile(
+      context,
+      query: cleanShowName(widget.showTitle.isNotEmpty ? widget.showTitle : widget.episode.torrent.name),
+      episode: widget.episode.number,
+      videoName: widget.episode.file.name,
+    );
+    if (picked != null) {
+      final (entry, file) = picked;
+      if (mounted) setState(() => _subStatus = 'Downloading ${file.name}…');
+      try {
+        final t = await _loadJimaku(entry.id, file);
+        _services.settings.setJimakuEntry(widget.episode.torrent.id, entry.id);
+        if (mounted) setState(() => _subStatus = '');
+        await _select(t);
+        _toast('Next episodes of this show will use ${entry.name} automatically');
+      } catch (e) {
+        _toast('$e');
+      }
+      if (mounted) setState(() => _subStatus = '');
+    }
+    if (wasPlaying) _player.play();
   }
 
   Future<void> _select(SubSource s, {bool save = true}) async {
     switch (s) {
-      case FileSub():
+      case TrackSub():
       case NoSub():
         await _player.setSubtitleTrack(SubtitleTrack.no()); // mpv doesn't need to decode a track we don't show
       case EmbeddedSub(:final trackId):
         final t = _player.state.tracks.subtitle.where((t) => t.id == trackId).firstOrNull;
-        await _player.setSubtitleTrack(t ?? SubtitleTrack.auto());
+        await _player.setSubtitleTrack(t ?? SubtitleTrack.no());
     }
     if (!mounted) return;
+    log('subs: showing ${s.key}');
     setState(() {
       _source = s;
+      if (s is! NoSub) _needJapanese = false;
       _closeLookup(resume: false);
     });
-    if (save) _saveState();
+    if (save) {
+      _userChose = true;
+      _saveState();
+    }
   }
 
   void _maybeResume() {
@@ -177,7 +325,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final pos = (_services.settings.episode(_key)['pos'] as int?) ?? 0;
     if (pos > 10000 && pos < _dur.inMilliseconds - 60000) {
       _player.seek(Duration(milliseconds: pos));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Resumed at ${_fmt(Duration(milliseconds: pos))}')));
+      _toast('Resumed at ${_fmt(Duration(milliseconds: pos))}');
     }
   }
 
@@ -186,9 +334,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final st = _services.settings.episode(_key);
     st['pos'] = _pos.inMilliseconds;
     st['dur'] = _dur.inMilliseconds;
-    st['sub'] = _source.key;
+    if (_userChose) st['sub'] = _source.key;
     st['emb_delay'] = _embeddedDelay;
-    _fileTracks.forEach((id, t) => st['delay:$id'] = t.delay);
+    _tracks.forEach((k, t) => st['delay:$k'] = t.track.delay);
+    final jf = _jimakuFile[_source.key];
+    if (jf != null) {
+      st['jimaku_url'] = jf.url;
+      st['jimaku_name'] = jf.name;
+    }
     _services.settings.setEpisode(_key, st);
   }
 
@@ -208,15 +361,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ------------------------------------------------------------------ subtitles
 
-  SubLine? get _currentLine {
-    final s = _source;
-    return s is FileSub ? s.track.lineAt(_pos.inMilliseconds) : null;
-  }
-
   String get _currentText {
     switch (_source) {
-      case FileSub():
-        return _currentLine?.text ?? '';
+      case TrackSub(:final track):
+        return track.lineAt(_pos.inMilliseconds)?.text ?? '';
       case EmbeddedSub():
         return _embeddedText.isEmpty ? '' : cleanText(_embeddedText.first);
       case NoSub():
@@ -226,7 +374,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _lineStep(int dir) {
     final s = _source;
-    if (s is FileSub) {
+    if (s is TrackSub) {
       final t = s.track;
       if (t.lines.isEmpty) return;
       final ms = _pos.inMilliseconds;
@@ -250,13 +398,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _shiftDelay(int deltaMs) {
     final s = _source;
-    if (s is FileSub) {
+    if (s is TrackSub) {
       s.track.delay += deltaMs;
-      _toast('Subtitle delay ${s.track.delay} ms');
+      _toast('Subtitle delay ${(s.track.delay / 1000).toStringAsFixed(1)} s');
     } else if (s is EmbeddedSub) {
       _embeddedDelay += deltaMs;
       _native.setProperty('sub-delay', '${_embeddedDelay / 1000}');
-      _toast('Subtitle delay $_embeddedDelay ms');
+      _toast('Subtitle delay ${(_embeddedDelay / 1000).toStringAsFixed(1)} s');
     }
     setState(() {});
     _saveState();
@@ -320,6 +468,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _toast(String msg) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
@@ -331,41 +480,48 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
   }
 
+  String _trackLabel(String? language, String? title, String id) =>
+      [language, title].whereType<String>().where((s) => s.isNotEmpty).join(' · ').ifEmpty('Track $id');
+
   Future<void> _chooseSubtitles() async {
     final embedded = _player.state.tracks.subtitle.where((t) => t.id != 'auto' && t.id != 'no').toList();
-    final files = [...widget.episode.japaneseCandidates, ...widget.episode.englishCandidates];
-    final choice = await showModalBottomSheet<SubSource>(
+    final pending = [...widget.episode.japaneseCandidates, ...widget.episode.englishCandidates]
+        .where((f) => !_tracks.containsKey('file:${f.id}'));
+    Icon radio(bool on) => Icon(on ? Icons.radio_button_checked : Icons.radio_button_off);
+    final choice = await showModalBottomSheet<Object>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           const ListTile(title: Text('Japanese subtitles', style: TextStyle(fontWeight: FontWeight.bold))),
-          for (final f in files)
+          for (final t in _tracks.values)
             ListTile(
-              leading: Icon(_source.key == 'file:${f.id}' ? Icons.radio_button_checked : Icons.radio_button_off),
-              title: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text(_fileTracks[f.id] == null
-                  ? 'File in the torrent · loading…'
-                  : 'File in the torrent · ${_fileTracks[f.id]!.lines.length} lines · ${_fileTracks[f.id]!.language}'),
-              enabled: _fileTracks[f.id] != null,
-              onTap: () => Navigator.pop(ctx, FileSub(f, _fileTracks[f.id]!)),
+              leading: radio(_source.key == t.key),
+              title: Text(t.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${t.key.startsWith('jimaku:') ? 'Jimaku' : 'File in the torrent'} · '
+                  '${t.track.lines.length} lines · ${t.track.language.ifEmpty('?')}'),
+              onTap: () => Navigator.pop(ctx, t),
             ),
+          for (final f in pending)
+            ListTile(enabled: false, leading: radio(false), title: Text(f.name), subtitle: const Text('Loading…')),
           for (final t in embedded)
             ListTile(
-              leading: Icon(_source.key == 'emb:${t.id}' ? Icons.radio_button_checked : Icons.radio_button_off),
-              title: Text([t.language, t.title].whereType<String>().where((s) => s.isNotEmpty).join(' · ').ifEmpty('Track ${t.id}')),
+              leading: radio(_source.key == 'emb:${t.id}'),
+              title: Text(_trackLabel(t.language, t.title, t.id)),
               subtitle: const Text('Embedded · current line only'),
               onTap: () => Navigator.pop(ctx, EmbeddedSub(t.id)),
             ),
+          ListTile(leading: radio(_source is NoSub), title: const Text('Off'), onTap: () => Navigator.pop(ctx, const NoSub())),
           ListTile(
-            leading: Icon(_source is NoSub ? Icons.radio_button_checked : Icons.radio_button_off),
-            title: const Text('Off'),
-            onTap: () => Navigator.pop(ctx, const NoSub()),
+            leading: const Icon(Icons.search),
+            title: const Text('Search Jimaku…'),
+            onTap: () => Navigator.pop(ctx, 'jimaku'),
           ),
         ]),
       ),
     );
-    if (choice != null) await _select(choice);
+    if (choice is SubSource) await _select(choice);
+    if (choice == 'jimaku') await _searchJimaku();
   }
 
   Future<void> _chooseAudio() async {
@@ -378,7 +534,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           for (final t in tracks)
             ListTile(
               leading: Icon(t.id == cur ? Icons.radio_button_checked : Icons.radio_button_off),
-              title: Text([t.language, t.title].whereType<String>().where((s) => s.isNotEmpty).join(' · ').ifEmpty('Track ${t.id}')),
+              title: Text(_trackLabel(t.language, t.title, t.id)),
               onTap: () => Navigator.pop(ctx, t),
             ),
         ]),
@@ -408,23 +564,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
         ),
-        if (_buffering)
-          const Center(child: CircularProgressIndicator()),
+        if (_buffering) const Center(child: CircularProgressIndicator()),
         // The subtitle line: above the controls when they're shown, left of the lookup panel when it's open.
         Positioned(
           left: 24,
           right: _results != null ? panelWidth + 24 : 24,
           bottom: _controls ? 96 : 20,
           child: Center(
-            child: SubtitleView(
-              text: text,
-              fontSize: subSize,
-              highlight: _highlight,
-              onTapChar: _lookup,
-              onSwipe: _lineStep,
-            ),
+            child: SubtitleView(text: text, fontSize: subSize, highlight: _highlight, onTapChar: _lookup, onSwipe: _lineStep),
           ),
         ),
+        if (_subStatus.isNotEmpty || _needJapanese)
+          Positioned(
+            top: 56,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: _needJapanese
+                  ? FilledButton.icon(
+                      icon: const Icon(Icons.search),
+                      label: const Text('No Japanese subtitles · Find on Jimaku'),
+                      onPressed: _searchJimaku,
+                    )
+                  : Chip(label: Text(_subStatus)),
+            ),
+          ),
         if (_results != null)
           Positioned(
             top: 12,
@@ -443,7 +607,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   List<Widget> _chrome() {
     final s = _source;
-    final delay = s is FileSub ? s.track.delay : (s is EmbeddedSub ? _embeddedDelay : 0);
+    final delay = s is TrackSub ? s.track.delay : (s is EmbeddedSub ? _embeddedDelay : 0);
+    Widget delayButton(int sign) => GestureDetector(
+          onLongPress: () => _shiftDelay(sign * 1000), // long-press: whole seconds (another release's timing)
+          child: TextButton(onPressed: () => _shiftDelay(sign * 100), child: Text(sign < 0 ? '−0.1s' : '+0.1s')),
+        );
     return [
       Positioned(
         top: 0,
@@ -460,9 +628,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
               Expanded(
                 child: Text('${widget.episode.title} · ${widget.episode.file.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              TextButton(onPressed: () => _shiftDelay(-100), child: const Text('−0.1s')),
+              delayButton(-1),
               Text('${delay >= 0 ? '+' : ''}${(delay / 1000).toStringAsFixed(1)}s', style: const TextStyle(color: Colors.white70)),
-              TextButton(onPressed: () => _shiftDelay(100), child: const Text('+0.1s')),
+              delayButton(1),
               IconButton(tooltip: 'Subtitles', icon: const Icon(Icons.subtitles), onPressed: _chooseSubtitles),
               IconButton(tooltip: 'Audio', icon: const Icon(Icons.audiotrack), onPressed: _chooseAudio),
             ]),
@@ -520,6 +688,3 @@ class _PlayerScreenState extends State<PlayerScreen> {
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
 }
-
-/// For tests and the Diagnostics screen: whether we're on a platform where the player works.
-bool get playerSupported => Platform.isIOS || Platform.isAndroid || Platform.isWindows || Platform.isMacOS;

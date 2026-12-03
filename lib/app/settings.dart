@@ -40,6 +40,14 @@ class AppSettings {
   String get ankiNoteType => (_data['anki_note_type'] as String?) ?? 'hiyou';
   set ankiNoteType(String v) => _set('anki_note_type', v);
 
+  String get jimakuKey => (_data['jimaku_key'] as String?) ?? '';
+  set jimakuKey(String v) => _set('jimaku_key', v.trim());
+
+  /// The Jimaku entry chosen for a torrent, so the next episodes of that show find their subtitles by themselves.
+  int? jimakuEntryFor(int torrentId) => (((_data['jimaku_entries'] as Map?) ?? const {})['$torrentId'] as num?)?.toInt();
+  void setJimakuEntry(int torrentId, int entryId) =>
+      _set('jimaku_entries', {...((_data['jimaku_entries'] as Map?) ?? const {}), '$torrentId': entryId});
+
   bool get pauseOnLookup => (_data['pause_on_lookup'] as bool?) ?? true;
   set pauseOnLookup(bool v) => _set('pause_on_lookup', v);
   double get subtitleSize => ((_data['subtitle_size'] as num?) ?? 26).toDouble();

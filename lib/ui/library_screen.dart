@@ -171,7 +171,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                 ]),
                 trailing: jaSubs ? const Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles)) : null,
                 onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => PlayerScreen(episode: e)))
+                    .push(MaterialPageRoute(builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title)))
                     .then((_) => setState(() {})),
               );
             },

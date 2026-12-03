@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kagayaku_mobile/app/dictionary_service.dart';
 import 'package:kagayaku_mobile/app/library.dart';
+import 'package:archive/archive.dart';
 import 'package:kagayaku_mobile/app/settings.dart';
+import 'package:kagayaku_mobile/subs/jimaku.dart';
 import 'package:kagayaku_mobile/torbox/client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kagayaku_mobile/ui/subtitle_view.dart';
@@ -62,5 +64,51 @@ void main() {
     final box = p.getBoxesForSelection(const TextSelection(baseOffset: 2, extentOffset: 3)).first.toRect();
     expect(charIndexAt(p, text, box.center), 2);
     expect(charIndexAt(p, text, Offset(box.center.dx, box.bottom + 100)), isNull);
+  });
+
+  group('jimaku', () {
+    // Real file names from Jimaku's Bocchi the Rock! entry (episode 1).
+    const names = [
+      'Bocchi the Rock S01E01-[1080p][BDRIP][x265.FLAC].ja[cc].srt',
+      'Bocchi the Rock! - S01E01 - Lonely Rolling Bocchi HDTV-1080p.ja.srt',
+      'S1 E01 (OP & ED Lyrics).ass',
+      '[Recluse] Bocchi the Rock! - S01E01 (BD 1080p HEVC Opus) [66C118C2].srt',
+      '[SubsPlease] Bocchi the Rock! - 01 (1080p) [E04F4EFB][JPN].srt',
+      '[SubsPlease] Bocchi the Rock! - 01v2 (1080p) [ABDDAE16][JPN, ENG].ass',
+      '[VCB-Studio] BOCCHI THE ROCK! [01][Ma10p_1080p][x265_flac].AT-X.ja.ass',
+      'Bocchi the Rock S01E02-[1080p][BDRIP][x265.FLAC].ja[cc].srt',
+    ];
+
+    test('drops other episodes and the lyrics-only file goes last', () {
+      final r = rankForEpisode(names, (n) => n, 1);
+      expect(r, isNot(contains(names[7])));
+      expect(r.length, 7);
+      expect(r.last, names[2]);
+    });
+
+    test('prefers the same release group, then the same source', () {
+      expect(rankForEpisode(names, (n) => n, 1, videoName: '[SubsPlease] Bocchi the Rock! - 01 (1080p) [ABC].mkv').first, names[4]);
+      expect(rankForEpisode(names, (n) => n, 1, videoName: 'Bocchi.S01E01.1080p.BluRay.x265.mkv').first, names[0]);
+      expect(releaseTokens('[Recluse] Show - 01 (BD 1080p)'), {'group:recluse', 'src:bd'});
+      expect(releaseTokens('Show.S01E12.1080p.NF.WEB-DL.mkv'), {'src:web'});
+    });
+
+    test('reads subtitles out of a season zip', () {
+      final arc = Archive()
+        ..addFile(ArchiveFile.bytes('Show/Show - 01.srt', [49]))
+        ..addFile(ArchiveFile.bytes('Show/Show - 02.srt', [50]))
+        ..addFile(ArchiveFile.bytes('readme.txt', [51]));
+      final subs = subtitlesInZip(Uint8List.fromList(ZipEncoder().encode(arc)));
+      expect(subs.map((s) => s.$1), ['Show/Show - 01.srt', 'Show/Show - 02.srt']);
+      expect(rankForEpisode(subs, (s) => s.$1, 2).single.$2, [50]);
+    });
+
+    test('parses search results', () {
+      final e = parseEntries([
+        {'id': 1648, 'name': 'Bocchi the Rock!', 'english_name': 'BOCCHI THE ROCK!', 'japanese_name': 'ぼっち・ざ・ろっく！', 'anilist_id': 130003, 'flags': {}, 'last_modified': ''},
+      ]).single;
+      expect(e.id, 1648);
+      expect(e.display, 'Bocchi the Rock! · BOCCHI THE ROCK!');
+    });
   });
 }
