@@ -297,6 +297,28 @@ class _PlayerPageState extends State<PlayerPage> {
     log('screenshot: ${jpg.length} B in ${sw.elapsedMilliseconds} ms (used by the Anki test card)');
   }
 
+  /// S3b: cut the last 6 s from mpv's in-memory cache to a local file (no network), then read its audio with libav.
+  Future<void> _clipTest() async {
+    final end = _pos.inMilliseconds / 1000.0;
+    final start = end - 6 < 0 ? 0.0 : end - 6;
+    final tmp = await getTemporaryDirectory();
+    final path = '${tmp.path}${Platform.pathSeparator}clip_${DateTime.now().millisecondsSinceEpoch}.mkv';
+    log('S3b: dump-cache ${start.toStringAsFixed(2)}–${end.toStringAsFixed(2)} s');
+    final sw = Stopwatch()..start();
+    await _native.command(['dump-cache', start.toStringAsFixed(3), end.toStringAsFixed(3), path]);
+    final dumpMs = sw.elapsedMilliseconds;
+    final f = File(path);
+    if (!await f.exists()) {
+      log('S3b: dump-cache wrote no file after $dumpMs ms');
+      return;
+    }
+    log('S3b: dump-cache wrote ${fmtSize(await f.length())} in $dumpMs ms');
+    sw.reset();
+    final r = await probeLibav(path, seekSeconds: -1, packets: 100000);
+    log('S3b local probe (${sw.elapsedMilliseconds} ms total): ${r.replaceAll('\n', ' | ')}');
+    await f.delete();
+  }
+
   @override
   void dispose() {
     _poll?.cancel();
@@ -349,6 +371,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 child: const Text('Seek 50%'),
               ),
               IconButton(tooltip: 'Screenshot', icon: const Icon(Icons.photo_camera), onPressed: _screenshot),
+              IconButton(tooltip: 'Clip test (last 6 s from cache)', icon: const Icon(Icons.content_cut), onPressed: _clipTest),
               Text('${_fmt(_pos)} / ${_fmt(_dur)}', style: const TextStyle(color: Colors.white70)),
             ]),
           ),

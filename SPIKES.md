@@ -57,3 +57,11 @@ iOS suspended the app too early. That's the planned fallback case (a background 
 
 Done separately: check, for a show you watch, whether the torrent has `.ass/.srt` files (the subtitle icon on the
 TorBox tab) and whether Jimaku has the episode.
+
+## S3b: sentence audio from mpv's cache (no network)
+
+Streaming probes (S3) took 2.5–4.7 s to open and 2.9–5.6 s to seek: too slow per card. mpv already keeps
+about 190 s of the stream in memory, so instead: play an episode for at least 10 s, then press the **scissors**
+button in the player. It runs mpv's `dump-cache` for the last 6 s into a temp file and reads that file's audio with libav.
+
+**S3b passes when** the dump and the local read together take well under 1 s.

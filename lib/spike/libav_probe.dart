@@ -69,7 +69,8 @@ class _Libs {
 
 String _ver(int v) => '${v >> 16}.${(v >> 8) & 0xff}.${v & 0xff}';
 
-/// Opens [url], probes it, seeks to [seekSeconds] and reads [packets] audio packets, timing each step.
+/// Opens [url], probes it, seeks to [seekSeconds] (skipped if negative) and reads up to [packets] audio packets,
+/// timing each step.
 Future<String> probeLibav(String url, {int seekSeconds = 600, int packets = 300}) =>
     Isolate.run(() => _probe(url, seekSeconds, packets));
 
@@ -128,10 +129,12 @@ String _probe(String url, int seekSeconds, int packets) {
     final codecName = decoder.value == nullptr ? '?' : decoder.value.cast<Pointer<Utf8>>().value.toDartString();
     out.writeln('best audio stream #$audio, decoder "$codecName"');
 
-    sw.reset();
-    r = seek(ctx, -1, seekSeconds * 1000000, _avseekFlagBackward);
-    if (r < 0) return '${out}seek failed: ${err(r)}';
-    out.writeln('seek to ${seekSeconds}s: ${sw.elapsedMilliseconds} ms');
+    if (seekSeconds >= 0) {
+      sw.reset();
+      r = seek(ctx, -1, seekSeconds * 1000000, _avseekFlagBackward);
+      if (r < 0) return '${out}seek failed: ${err(r)}';
+      out.writeln('seek to ${seekSeconds}s: ${sw.elapsedMilliseconds} ms');
+    }
 
     sw.reset();
     pktPtr.value = pktAlloc();
