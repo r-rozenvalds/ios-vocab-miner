@@ -1,0 +1,56 @@
+# Builds an unsigned Kagayaku.ipa on a macOS runner. Sign + install it from Windows with Sideloadly or SideStore.
+name: ios
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build (no code signing)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          cd dist && zip -qry "Kagayaku-${{ github.run_number }}.ipa" Payload
+          ls -la
+          # Show which FFmpeg/mpv frameworks made it into the app (spike S3 needs Avformat/Avcodec).
+          ls Payload/Runner.app/Frameworks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kagayaku-ipa-${{ github.run_number }}
+          path: dist/*.ipa
+          retention-days: 14
