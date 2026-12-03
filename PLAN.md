@@ -189,6 +189,12 @@ Kagayaku draws the subtitles itself, so each word can be tapped; mpv's subtitle 
   mpv's `dump-cache` (cut from the in-memory cache) doesn't work: the FFmpeg build has no Matroska muxer.
 
   On Windows during development, `ffmpeg.exe` runs behind the same interface.
+- **Update 2026-12-04 (phase 3):** sentence audio uses a second, hidden mpv instead of FFI decoding:
+  `vid=no`, `ao=pcm`, `ao-pcm-file=…`, `audio-channels=mono`, `audio-samplerate=24000`, `audio-format=s16`,
+  `start`/`end` = the line ± padding. mpv's PCM output runs far faster than real time (5.5 s of audio in 30 ms
+  from a local file with libmpv on Windows), uses mpv's own decoders and resampler, and needs no FFmpeg struct
+  offsets. Over the network each clip pays the stream open (2–6 s) in the background.
+  Word audio: AVSpeechSynthesizer.write through a small method channel in AppDelegate.swift (16-bit PCM → WAV).
 - **Mining from the transcript:** the same path at that line's timestamps; a hidden second player takes the
   screenshot.
 

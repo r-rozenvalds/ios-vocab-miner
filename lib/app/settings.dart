@@ -27,6 +27,9 @@ class AppSettings {
       try {
         final o = jsonDecode(await old.readAsString()) as Map<String, dynamic>;
         if (o['torbox_key'] is String) data['torbox_key'] = o['torbox_key'];
+        // The deck and note type typed into the spike's Anki tab.
+        if (o['anki_deck'] is String && (o['anki_deck'] as String).isNotEmpty) data['anki_deck'] = o['anki_deck'];
+        if (o['anki_type'] is String && (o['anki_type'] as String).isNotEmpty) data['anki_note_type'] = o['anki_type'];
       } catch (_) {}
     }
     return AppSettings._(f, data);

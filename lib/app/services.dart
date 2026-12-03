@@ -1,5 +1,11 @@
 // App-wide services, created once at startup.
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../anki/card_queue.dart';
+import '../anki/media.dart';
 
 import '../spike/log.dart';
 import '../spike/media_server.dart';
@@ -13,6 +19,9 @@ class AppServices {
 
   final AppSettings settings;
   MediaServer? mediaServer;
+  late final CardQueue cards;
+  late final SentenceClipper clipper;
+  final voice = WordVoice();
 
   /// The dictionary opens in the background (the first launch unpacks it); null until ready.
   final dictionary = ValueNotifier<DictionaryService?>(null);
@@ -34,6 +43,10 @@ class AppServices {
     } catch (e) {
       log('media server failed: $e');
     }
+    final support = await getApplicationSupportDirectory();
+    s.cards = CardQueue(Directory('${support.path}/cards'), s.mediaServer);
+    await s.cards.load();
+    s.clipper = SentenceClipper(Directory('${(await getTemporaryDirectory()).path}/clips'));
     s._openDictionary();
     return s;
   }

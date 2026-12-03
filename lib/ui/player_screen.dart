@@ -8,9 +8,12 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart' hide SubtitleView;
 import 'package:path_provider/path_provider.dart';
 
+import '../anki/card_queue.dart';
+import '../anki/media.dart';
 import '../app/library.dart';
 import '../app/services.dart';
 import '../app/settings.dart';
+import '../core/anki/template.dart';
 import '../core/dictionary/translator.dart';
 import '../core/subtitles/episodes.dart';
 import '../core/subtitles/model.dart';
@@ -18,6 +21,7 @@ import '../core/subtitles/parser.dart';
 import '../spike/log.dart';
 import '../subs/jimaku.dart';
 import '../torbox/client.dart';
+import 'anki_queue.dart';
 import 'jimaku_sheet.dart';
 import 'lookup_panel.dart';
 import 'subtitle_view.dart';
@@ -86,7 +90,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<LookupResult>? _results;
   TextRange? _highlight;
   String _lookupText = '';
+  int _lookupIndex = 0;
+  int? _lookupStartMs, _lookupEndMs; // the looked-up line's time in the video, for the sentence clip
+  String _lookupTranslation = '';
   bool _pausedByLookup = false;
+  final Set<String> _added = {}; // entries queued for Anki from the current line
 
   @override
   void initState() {
@@ -138,6 +146,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await _player.setSubtitleTrack(SubtitleTrack.no());
     try {
       await _chooseInitialSubs(client, saved);
+      await _setupTranslationTrack();
     } catch (e) {
       log('subs: $e');
     }
@@ -186,6 +195,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     log('subs: no Japanese subtitles found');
     if (mounted) setState(() => _needJapanese = true);
+  }
+
+  /// For the card's translation field: without an English subtitle file, mpv decodes an embedded English track as
+  /// the secondary subtitle (never drawn; its text arrives as the second entry of the subtitle stream).
+  Future<void> _setupTranslationTrack() async {
+    if (_tracks.values.any((t) => t.track.language == 'en')) return;
+    if (!await _waitForTracks()) return;
+    final src = _source;
+    final primary = src is EmbeddedSub ? src.trackId : null;
+    final en = _player.state.tracks.subtitle
+        .where((t) => {'en', 'eng', 'english'}.contains(t.language?.toLowerCase()) && t.id != primary)
+        .where((t) => !RegExp(r'forced|sign|song', caseSensitive: false).hasMatch(t.title ?? ''))
+        .toList();
+    if (en.isEmpty) return;
+    await _native.setProperty('secondary-sub-visibility', 'no');
+    await _native.setProperty('secondary-sid', en.first.id);
+    log('subs: English track ${en.first.id} (${en.first.title ?? ''}) for translations');
+  }
+
+  String _translationFor(int? startMs, int? endMs) {
+    final en = _tracks.values.where((t) => t.track.language == 'en').firstOrNull;
+    if (en != null && startMs != null && endMs != null) {
+      return en.track.overlapping(startMs, endMs).map((l) => l.text.replaceAll('\n', ' ')).join(' ');
+    }
+    return _embeddedText.length > 1 ? cleanText(_embeddedText[1]).replaceAll('\n', ' ') : '';
   }
 
   int _isSdh(SubtitleTrack t) => RegExp(r'sdh|cc|hearing', caseSensitive: false).hasMatch(t.title ?? '') ? 1 : 0;
@@ -431,12 +465,97 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _player.pause();
       _pausedByLookup = true;
     }
+    _lookupIndex = index;
+    _lookupStartMs = _lookupEndMs = null;
+    final src = _source;
+    if (src is TrackSub) {
+      final line = src.track.lineAt(_pos.inMilliseconds);
+      if (line != null) {
+        _lookupStartMs = src.track.videoStart(line);
+        _lookupEndMs = src.track.videoEnd(line);
+      }
+      _lookupTranslation = _translationFor(_lookupStartMs, _lookupEndMs);
+    } else {
+      _lookupTranslation = _translationFor(null, null);
+      _embeddedTiming();
+    }
+    if (text != _lookupText) _added.clear();
     setState(() {
       _results = results;
       _lookupText = text;
       _highlight = TextRange(start: index, end: index + results.first.length);
       _controls = false;
     });
+  }
+
+  /// mpv knows the current embedded subtitle's start and end.
+  Future<void> _embeddedTiming() async {
+    try {
+      final a = double.tryParse(await _native.getProperty('sub-start'));
+      final b = double.tryParse(await _native.getProperty('sub-end'));
+      if (a != null && b != null && b > a) {
+        _lookupStartMs = (a * 1000).round();
+        _lookupEndMs = (b * 1000).round();
+      }
+    } catch (e) {
+      log('sub-start/sub-end: $e');
+    }
+  }
+
+  String _entryKey(LookupResult r) => '${r.entry.expression}|${r.entry.reading}';
+
+  void _addCard(LookupResult r) {
+    final s = _services;
+    final client = s.torbox;
+    final id = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+    final title = widget.showTitle.isNotEmpty ? widget.showTitle : cleanShowName(widget.episode.torrent.name);
+    final number = widget.episode.number;
+    final source = '$title ${number != null ? 'E$number' : widget.episode.title}';
+    final card = CardData(
+      entry: r.entry,
+      sentence: _lookupText,
+      wordStart: _lookupIndex,
+      wordLen: r.length,
+      translation: _lookupTranslation,
+      source: source,
+      timestampMs: _lookupStartMs ?? _pos.inMilliseconds,
+    );
+    final start = _lookupStartMs, end = _lookupEndMs;
+    final jobs = <String, Future<(Uint8List, String)>>{
+      'screenshot': _player.screenshot(format: 'image/jpeg').then((b) async {
+        if (b == null) throw StateError('no video frame');
+        return (await scaleScreenshot(b), 'jpg');
+      }),
+      if (WordVoice.supported)
+        'word-audio': s.voice
+            .speak(r.entry.reading.isNotEmpty ? r.entry.reading : r.entry.expression)
+            .then((w) => (w, 'wav')),
+      if (client != null && start != null && end != null)
+        'sentence-audio': s.clipper
+            .clip(
+              client.permalink(widget.episode.torrent.id, widget.episode.file.id),
+              startMs: start > 150 ? start - 150 : 0,
+              endMs: end + 250,
+              audioTrack: _player.state.track.audio.id,
+            )
+            .then((w) => (w, 'wav')),
+    };
+    s.cards.add(
+      QueuedCard(
+        id: id,
+        word: r.entry.reading.isNotEmpty && r.entry.reading != r.entry.expression
+            ? '${r.entry.expression}【${r.entry.reading}】'
+            : r.entry.expression,
+        sentence: _lookupText,
+        fields: renderQueuedFields(hiyouFields, card),
+        deck: s.settings.ankiDeck,
+        noteType: s.settings.ankiNoteType,
+        tags: ['kagayaku', if (title.isNotEmpty) tagify(title)],
+      ),
+      jobs,
+    );
+    setState(() => _added.add(_entryKey(r)));
+    _toast(start == null ? 'Queued for Anki (no line timing, so no sentence audio)' : 'Queued for Anki');
   }
 
   void _closeLookup({bool resume = true}) {
@@ -597,7 +716,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
             width: panelWidth,
             child: SafeArea(
               left: false,
-              child: LookupPanel(results: _results!, onClose: () => setState(() => _closeLookup())),
+              child: LookupPanel(
+                results: _results!,
+                onClose: () => setState(() => _closeLookup()),
+                onAdd: _addCard,
+                isAdded: (r) => _added.contains(_entryKey(r)),
+              ),
             ),
           ),
         if (_controls && _results == null) ..._chrome(),
@@ -633,6 +757,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               delayButton(1),
               IconButton(tooltip: 'Subtitles', icon: const Icon(Icons.subtitles), onPressed: _chooseSubtitles),
               IconButton(tooltip: 'Audio', icon: const Icon(Icons.audiotrack), onPressed: _chooseAudio),
+              AnkiQueueButton(beforeSend: () => _player.pause()),
             ]),
           ),
         ),

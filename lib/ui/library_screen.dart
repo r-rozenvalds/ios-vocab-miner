@@ -7,6 +7,7 @@ import '../app/settings.dart';
 import '../spike/log.dart';
 import '../spike/spike_ui.dart';
 import '../torbox/client.dart';
+import 'anki_queue.dart';
 import 'player_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -75,14 +76,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
       appBar: AppBar(
         title: const Text('Kagayaku'),
         actions: [
+          const AnkiQueueButton(),
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _loading ? null : () => _load(bypass: true)),
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'key') _editKey();
+              if (v == 'anki') editAnkiSettings(context);
               if (v == 'diag') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen()));
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'key', child: Text('TorBox API key')),
+              PopupMenuItem(value: 'anki', child: Text('Anki deck and note type')),
               PopupMenuItem(value: 'diag', child: Text('Diagnostics')),
             ],
           ),

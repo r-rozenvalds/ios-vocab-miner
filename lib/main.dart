@@ -55,6 +55,7 @@ class _KagayakuAppState extends State<KagayakuApp> with WidgetsBindingObserver {
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     log('deep link received: ${routeInformation.uri}');
+    AppServices.instance.cards.handleLink(routeInformation.uri);
     return true;
   }
 

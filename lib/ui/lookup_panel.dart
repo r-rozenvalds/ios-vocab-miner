@@ -6,10 +6,11 @@ import '../core/dictionary/kana.dart';
 import '../core/dictionary/translator.dart';
 
 class LookupPanel extends StatelessWidget {
-  const LookupPanel({super.key, required this.results, required this.onClose, this.onAdd});
+  const LookupPanel({super.key, required this.results, required this.onClose, this.onAdd, this.isAdded});
   final List<LookupResult> results;
   final VoidCallback onClose;
-  final void Function(LookupResult)? onAdd; // null until Anki mining arrives (phase 3)
+  final void Function(LookupResult)? onAdd;
+  final bool Function(LookupResult)? isAdded;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,8 @@ class LookupPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             itemCount: results.length,
             separatorBuilder: (_, _) => const Divider(height: 24),
-            itemBuilder: (context, i) => _EntryView(result: results[i], onAdd: onAdd),
+            itemBuilder: (context, i) =>
+                _EntryView(result: results[i], onAdd: onAdd, added: isAdded?.call(results[i]) ?? false),
           ),
         ),
       ]),
@@ -41,8 +43,9 @@ class LookupPanel extends StatelessWidget {
 }
 
 class _EntryView extends StatelessWidget {
-  const _EntryView({required this.result, this.onAdd});
+  const _EntryView({required this.result, this.onAdd, this.added = false});
   final LookupResult result;
+  final bool added;
   final void Function(LookupResult)? onAdd;
 
   @override
@@ -64,10 +67,12 @@ class _EntryView extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        FilledButton.tonal(
-          onPressed: onAdd == null ? null : () => onAdd!(result),
-          child: const Text('＋ Anki'),
-        ),
+        added
+            ? const FilledButton.tonal(onPressed: null, child: Text('✓ Queued'))
+            : FilledButton.tonal(
+                onPressed: onAdd == null ? null : () => onAdd!(result),
+                child: const Text('＋ Anki'),
+              ),
       ]),
       const SizedBox(height: 4),
       Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [

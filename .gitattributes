@@ -2,3 +2,5 @@
 *.png binary
 *.ico binary
 test/fixtures/subs/* -text
+*.wav binary
+*.db binary
