@@ -1,0 +1,88 @@
+// App settings and small per-episode state, stored as JSON in the app's support directory.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+class AppSettings {
+  AppSettings._(this._file, this._data);
+  final File _file;
+  final Map<String, dynamic> _data;
+
+  static Future<AppSettings> load({Directory? dir}) async {
+    dir ??= await getApplicationSupportDirectory();
+    final f = File('${dir.path}${Platform.pathSeparator}settings.json');
+    Map<String, dynamic> data = {};
+    if (await f.exists()) {
+      try {
+        data = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      } catch (_) {
+        // A corrupt file: keep a copy and start from defaults rather than failing to launch.
+        await f.copy('${f.path}.corrupt');
+      }
+    }
+    // One-time migration from the spike app's settings file.
+    final old = File('${dir.path}${Platform.pathSeparator}spike_settings.json');
+    if (!data.containsKey('torbox_key') && await old.exists()) {
+      try {
+        final o = jsonDecode(await old.readAsString()) as Map<String, dynamic>;
+        if (o['torbox_key'] is String) data['torbox_key'] = o['torbox_key'];
+      } catch (_) {}
+    }
+    return AppSettings._(f, data);
+  }
+
+  String get torboxKey => (_data['torbox_key'] as String?) ?? '';
+  set torboxKey(String v) => _set('torbox_key', v.trim());
+
+  String get ankiDeck => (_data['anki_deck'] as String?) ?? 'Japanese Mined Cards';
+  set ankiDeck(String v) => _set('anki_deck', v);
+  String get ankiNoteType => (_data['anki_note_type'] as String?) ?? 'hiyou';
+  set ankiNoteType(String v) => _set('anki_note_type', v);
+
+  bool get pauseOnLookup => (_data['pause_on_lookup'] as bool?) ?? true;
+  set pauseOnLookup(bool v) => _set('pause_on_lookup', v);
+  double get subtitleSize => ((_data['subtitle_size'] as num?) ?? 26).toDouble();
+  set subtitleSize(double v) => _set('subtitle_size', v);
+
+  /// Per-episode state, keyed by [episodeKey]: position (ms), subtitle delay (ms), chosen subtitle source.
+  Map<String, dynamic> episode(String key) =>
+      Map<String, dynamic>.from(((_data['episodes'] as Map?) ?? const {})[key] as Map? ?? const {});
+
+  void setEpisode(String key, Map<String, dynamic> value) {
+    final eps = Map<String, dynamic>.from((_data['episodes'] as Map?) ?? const {});
+    eps[key] = {...value, 'updated': DateTime.now().millisecondsSinceEpoch};
+    // Keep the 200 most recent episodes.
+    if (eps.length > 200) {
+      final keys = eps.keys.toList()
+        ..sort((a, b) => ((eps[a] as Map)['updated'] as int? ?? 0).compareTo((eps[b] as Map)['updated'] as int? ?? 0));
+      for (final k in keys.take(eps.length - 200)) {
+        eps.remove(k);
+      }
+    }
+    _set('episodes', eps);
+  }
+
+  void _set(String k, Object v) {
+    _data[k] = v;
+    _save();
+  }
+
+  Future<void>? _pending;
+  void _save() {
+    // Coalesce bursts of changes into one write; write to a temp file and rename so a crash can't truncate it.
+    _pending ??= Future.delayed(const Duration(milliseconds: 300), () async {
+      _pending = null;
+      final tmp = File('${_file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(_data));
+      await tmp.rename(_file.path);
+    });
+  }
+
+  Future<void> flush() async {
+    final p = _pending;
+    if (p != null) await p;
+  }
+}
+
+String episodeKey(int torrentId, int fileId) => 'tb:$torrentId:$fileId';

@@ -1,0 +1,229 @@
+// The TorBox library: shows (torrents with video) -> episodes -> player.
+import 'package:material_ui/material_ui.dart';
+
+import '../app/library.dart';
+import '../app/services.dart';
+import '../app/settings.dart';
+import '../spike/log.dart';
+import '../spike/spike_ui.dart';
+import '../torbox/client.dart';
+import 'player_screen.dart';
+
+class LibraryScreen extends StatefulWidget {
+  const LibraryScreen({super.key});
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  final _services = AppServices.instance;
+  List<Show>? _shows;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_services.torbox != null) _load();
+  }
+
+  Future<void> _load({bool bypass = false}) async {
+    final client = _services.torbox;
+    if (client == null) return;
+    setState(() => (_loading = true, _error = null));
+    try {
+      final torrents = await client.myList(bypassCache: bypass);
+      final shows = buildLibrary(torrents);
+      log('library: ${torrents.length} torrents, ${shows.length} with video');
+      if (mounted) setState(() => _shows = shows);
+    } catch (e) {
+      log('library error: $e');
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _editKey() async {
+    final ctl = TextEditingController(text: _services.settings.torboxKey);
+    final key = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('TorBox API key'),
+        content: TextField(
+          controller: ctl,
+          obscureText: true,
+          autofocus: true,
+          decoration: const InputDecoration(helperText: 'torbox.app → Settings → API'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (key == null) return;
+    _services.settings.torboxKey = key;
+    setState(() => _shows = null);
+    _load(bypass: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasKey = _services.settings.torboxKey.isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Kagayaku'),
+        actions: [
+          IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _loading ? null : () => _load(bypass: true)),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'key') _editKey();
+              if (v == 'diag') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen()));
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'key', child: Text('TorBox API key')),
+              PopupMenuItem(value: 'diag', child: Text('Diagnostics')),
+            ],
+          ),
+        ],
+      ),
+      body: Column(children: [
+        const _DictionaryBanner(),
+        if (_loading) const LinearProgressIndicator(),
+        Expanded(
+          child: !hasKey
+              ? _Empty(
+                  icon: Icons.key,
+                  text: 'Add your TorBox API key to see your library.',
+                  action: FilledButton(onPressed: _editKey, child: const Text('Add API key')),
+                )
+              : _error != null && _shows == null
+                  ? _Empty(
+                      icon: Icons.cloud_off,
+                      text: _error!,
+                      action: OutlinedButton(onPressed: () => _load(bypass: true), child: const Text('Try again')),
+                    )
+                  : _shows == null
+                      ? const SizedBox.shrink()
+                      : _shows!.isEmpty
+                          ? const _Empty(icon: Icons.movie_outlined, text: 'No finished torrents with video yet.')
+                          : RefreshIndicator(
+                              onRefresh: () => _load(bypass: true),
+                              child: ListView.builder(
+                                itemCount: _shows!.length,
+                                itemBuilder: (context, i) {
+                                  final s = _shows![i];
+                                  return ListTile(
+                                    leading: const Icon(Icons.live_tv),
+                                    title: Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                    subtitle: Text('${s.episodes.length} episode${s.episodes.length == 1 ? '' : 's'} · '
+                                        '${fmtSize(s.torrent.size)}'),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => Navigator.of(context)
+                                        .push(MaterialPageRoute(builder: (_) => EpisodesScreen(show: s)))
+                                        .then((_) => setState(() {})),
+                                  );
+                                },
+                              ),
+                            ),
+        ),
+      ]),
+    );
+  }
+}
+
+class EpisodesScreen extends StatefulWidget {
+  const EpisodesScreen({super.key, required this.show});
+  final Show show;
+  @override
+  State<EpisodesScreen> createState() => _EpisodesScreenState();
+}
+
+class _EpisodesScreenState extends State<EpisodesScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppServices.instance.settings;
+    final eps = widget.show.episodes;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.show.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: Column(children: [
+        const _DictionaryBanner(),
+        Expanded(
+          child: ListView.separated(
+            itemCount: eps.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final e = eps[i];
+              final st = settings.episode(episodeKey(e.torrent.id, e.file.id));
+              final pos = (st['pos'] as int?) ?? 0, dur = (st['dur'] as int?) ?? 0;
+              final progress = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : 0.0;
+              final jaSubs = e.japaneseCandidates.isNotEmpty;
+              return ListTile(
+                title: Text(e.title),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${e.file.name} · ${fmtSize(e.file.size)}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (progress > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: LinearProgressIndicator(value: progress, minHeight: 3),
+                    ),
+                ]),
+                trailing: jaSubs ? const Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles)) : null,
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => PlayerScreen(episode: e)))
+                    .then((_) => setState(() {})),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Shows "Unpacking the dictionary…" (or an error) until the dictionary is ready.
+class _DictionaryBanner extends StatelessWidget {
+  const _DictionaryBanner();
+  @override
+  Widget build(BuildContext context) {
+    final s = AppServices.instance;
+    return ValueListenableBuilder(
+      valueListenable: s.dictionaryStatus,
+      builder: (context, status, _) => status.isEmpty
+          ? const SizedBox.shrink()
+          : Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(children: [
+                if (s.dictionary.value == null && !status.contains('failed') && !status.contains('no dictionary'))
+                  const Padding(
+                    padding: EdgeInsets.only(right: 12),
+                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  ),
+                Expanded(child: Text(status)),
+              ]),
+            ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.icon, required this.text, this.action});
+  final IconData icon;
+  final String text;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ]),
+        ),
+      );
+}

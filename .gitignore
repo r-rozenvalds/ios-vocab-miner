@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Built in CI from data/dictionaries (tools/build_dictionary.py)
+/assets/dictionary/dictionary.db.gz
+/assets/dictionary/dictionary.version

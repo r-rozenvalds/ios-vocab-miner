@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kagayaku_mobile/spike/log.dart';
 import 'package:kagayaku_mobile/spike/media_server.dart';
-import 'package:kagayaku_mobile/spike/torbox.dart';
+import 'package:kagayaku_mobile/torbox/client.dart';
 import 'package:kagayaku_mobile/spike/wav.dart';
 
 void main() {

@@ -47,6 +47,18 @@ jobs:
         run: |
           python tools/export_fixtures.py --db build/dictionary.db --out build/fixtures_full --sentences tools/sentences.txt
           KAGAYAKU_FIXTURES=build/fixtures_full KAGAYAKU_DICT_DB=build/dictionary.db flutter test test/core
+      - name: Compress the dictionary for the app
+        run: |
+          gzip -6 -n -c build/dictionary.db > build/dictionary.db.gz
+          sha1sum build/dictionary.db | cut -c1-16 > build/dictionary.version
+          ls -la build/dictionary.db*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dictionary
+          path: |
+            build/dictionary.db.gz
+            build/dictionary.version
+          retention-days: 1
 
   ios:
     needs: test
@@ -59,6 +71,11 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: dictionary
+          path: assets/dictionary
+      - run: ls -la assets/dictionary
       - run: flutter pub get
       - name: Build (no code signing)
         run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
