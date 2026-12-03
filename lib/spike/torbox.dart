@@ -60,7 +60,8 @@ class TorboxClient {
   /// Permalink: every request redirects to a fresh CDN link, so it never expires mid-episode.
   String permalink(int torrentId, int fileId) =>
       '$_base/torrents/requestdl?token=${Uri.encodeQueryComponent(apiKey)}'
-      '&torrent_id=$torrentId&file_id=$fileId&redirect=true';
+      // append_name puts the file name in the URL, so mpv sees ".mkv" instead of probing it as a playlist.
+      '&torrent_id=$torrentId&file_id=$fileId&redirect=true&append_name=true';
 
   /// Follows the permalink once and reports whether the CDN honours HTTP range requests.
   Future<String> checkRange(String url) async {

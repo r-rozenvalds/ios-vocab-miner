@@ -239,6 +239,12 @@ class _PlayerPageState extends State<PlayerPage> {
         if (d > Duration.zero && _startup.isRunning) {
           log('S1: file loaded after ${_startup.elapsedMilliseconds} ms, duration $d');
           _startup.stop();
+          // Record decoder details once playback has settled (they're only on screen otherwise).
+          Future.delayed(const Duration(seconds: 3), () async {
+            if (!mounted) return;
+            await _refreshInfo();
+            log('S1 info: $_info');
+          });
         }
         setState(() => _dur = d);
       }),
@@ -258,6 +264,9 @@ class _PlayerPageState extends State<PlayerPage> {
     // Must wait for initialization: before that media_kit's mpv handle is nullptr and mpv crashes natively.
     await _native.setProperty('alang', 'ja,jpn,jp');
     await _native.setProperty('slang', 'ja,jpn,jp');
+    // mpv's disk cache has no default writable folder on iOS ("Failed to create file cache").
+    final tmp = await getTemporaryDirectory();
+    await _native.setProperty('demuxer-cache-dir', tmp.path);
     if (!mounted) return;
     _startup.start();
     log('S1: opening ${widget.title}');
