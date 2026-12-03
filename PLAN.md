@@ -26,9 +26,9 @@ beforehand works fully offline, on a plane for example.
 
 | Risk | Plan | Spike |
 |---|---|---|
-| Building and signing without a Mac | Flutter, a cloud macOS build, Sideloadly or SideStore (§2) | S0 |
-| Media for AnkiMobile cards | A small web server inside the app, which AnkiMobile downloads the media from (§4.1) | S2 |
-| Sentence audio from a stream | libavformat called from Dart, using the FFmpeg libraries media_kit already ships; output WAV or m4a (§5.3) | S3 |
+| Building and signing without a Mac | Flutter, a cloud macOS build, Sideloadly or SideStore (§2) | S0 ✅ |
+| Media for AnkiMobile cards | A small web server inside the app, which AnkiMobile downloads the media from (§4.1) | S2 ✅ |
+| Sentence audio from a stream | libavformat called from Dart (works, S3); slow over the network, so clips are cut in the background after queueing (§5.3) | S3 ✅ |
 | Full transcript when streaming | Subtitle files in the torrent, then Jimaku, then a transcript built as you watch (§5.2) | S4 |
 | No HLS on Essential means full-size files on mobile data | Download to the phone on Wi-Fi; stream on mobile data only if you choose to (§5.1) | — |
 
@@ -175,17 +175,20 @@ Kagayaku draws the subtitles itself, so each word can be tapped; mpv's subtitle 
 ### 5.3 Card media
 
 - **Screenshot:** media_kit `screenshot()` (the video frame without subtitles), scaled to 640 px JPG in Dart.
-- **Sentence audio** (spike S3): **`dart:ffi` calls into the libavformat and libavcodec libraries that media_kit
-  already ships for iOS** (not checked yet: the symbols have to be callable). For each card:
-  1. Open the permalink or the downloaded file.
+- **Sentence audio** (spike S3, tested 2026-12-03): `dart:ffi` calls into the libavformat/libavcodec libraries
+  that media_kit ships for iOS (FFmpeg 6.0; demuxers and decoders only, **no muxers or encoders**). For each card:
+  1. Open the downloaded file, or the stream's CDN URL (resolve the TorBox redirect once).
   2. Seek to `start − 150 ms`.
   3. Decode the selected audio track until `end + 250 ms`.
-  4. Mix down to mono, 24 kHz.
-  5. Write **WAV** in Dart (about 250 KB per clip), or m4a if an encoder is available.
+  4. Mix down to mono, 24 kHz (swresample).
+  5. Write **WAV** in Dart (about 250 KB per clip). AnkiMobile accepts WAV (S2).
+
+  Measured over the network: open 2.5–4.7 s, seek 2.9–5.6 s. So for streams, **one libav context stays open per
+  episode in a background isolate** (the open cost is paid once, when the episode starts), and clips are cut **after**
+  you tap ＋, while you keep watching: the card waits in the queue anyway. Downloaded episodes are local: instant.
+  mpv's `dump-cache` (cut from the in-memory cache) doesn't work: the FFmpeg build has no Matroska muxer.
 
   On Windows during development, `ffmpeg.exe` runs behind the same interface.
-  - **If S3 fails:** a small native iOS plugin that uses AVFoundation to convert to m4a, after mpv saves the
-    raw clip.
 - **Mining from the transcript:** the same path at that line's timestamps; a hidden second player takes the
   screenshot.
 

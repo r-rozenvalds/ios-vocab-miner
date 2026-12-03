@@ -23,9 +23,30 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pysubs2
       - run: flutter pub get
       - run: flutter analyze
+      # The committed mini-dictionary fixtures must match what the desktop reference produces.
+      - name: Check fixtures are up to date
+        run: |
+          python tools/export_fixtures.py
+          git diff --exit-code -- test/fixtures/expected.json
       - run: flutter test
+      # Parity with the desktop implementation on the full JMdict + JPDB + Kanjium dictionary.
+      - uses: actions/cache@v4
+        id: dict
+        with:
+          path: build/dictionary.db
+          key: dict-${{ hashFiles('data/dictionaries/*.zip', 'tools/reference/app/dictionary/importer.py', 'tools/reference/app/dictionary/db.py', 'tools/build_dictionary.py') }}
+      - if: steps.dict.outputs.cache-hit != 'true'
+        run: python tools/build_dictionary.py build/dictionary.db
+      - name: Full-dictionary parity
+        run: |
+          python tools/export_fixtures.py --db build/dictionary.db --out build/fixtures_full --sentences tools/sentences.txt
+          KAGAYAKU_FIXTURES=build/fixtures_full KAGAYAKU_DICT_DB=build/dictionary.db flutter test test/core
 
   ios:
     needs: test

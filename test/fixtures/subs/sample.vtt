@@ -1,0 +1,14 @@
+WEBVTT
+
+1
+00:00:01.000 --> 00:00:02.500 align:start position:10%
+<v Roger>する</v>
+
+00:01.500 --> 00:03.00
+<c.yellow>瞳</c> &lt;b&gt;
+
+NOTE this is a note
+
+intro
+00:00:05.000 --> 00:00:06.000
+<ruby>漢字<rt>かんじ</rt></ruby>

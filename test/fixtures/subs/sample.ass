@@ -1,0 +1,19 @@
+[Script Info]
+Title: sample
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,{\i1}お化け{\i0}が\Nいる
+Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,いる
+Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,怖い, 本当に
+Comment: 0,0:00:04.00,0:00:05.00,Default,,0,0,0,,コメント
+Dialogue: 0,0:00:06.00,0:00:08.00,Default,,0,0,0,,{\p1}m 0 0 l 100 0 100 100{\p0}
+Dialogue: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,{\pos(10,10)\fad(100,100)}持参\hします
+Dialogue: 1,0:00:09.50,0:00:11.00,Default,Name,0,0,0,,（ナレーター）行く\n行こう
+Dialogue: 0,0:00:02.00,0:00:02.50,Default,,0,0,0,,早い
+Dialogue: 0,1:02:03.4,1:02:05.456,Default,,0,0,0,,長い時間

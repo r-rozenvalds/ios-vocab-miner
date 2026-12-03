@@ -1,0 +1,4696 @@
+{
+ "db": "mini.db",
+ "deinflect": [
+  {
+   "input": "食べなかった",
+   "results": [
+    [
+     "食べなかった",
+     0,
+     []
+    ],
+    [
+     "食べない",
+     4096,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べなかっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べなかう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べなかつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べなかる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べな",
+     540672,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "negative",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べさせられなかった",
+   "results": [
+    [
+     "食べさせられなかった",
+     0,
+     []
+    ],
+    [
+     "食べさせられない",
+     4096,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられなかっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられなかう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられなかつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられなかる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられな",
+     540672,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べさせられる",
+     14,
+     [
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べさせる",
+     496,
+     [
+      "passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べさせらる",
+     46,
+     [
+      "potential",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べさせる",
+     14,
+     [
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べさする",
+     1024,
+     [
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "causative",
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べす",
+     496,
+     [
+      "causative",
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べする",
+     1024,
+     [
+      "causative",
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食べさす",
+     32,
+     [
+      "potential",
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "causative",
+      "potential or passive",
+      "negative",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "行って",
+   "results": [
+    [
+     "行って",
+     0,
+     []
+    ],
+    [
+     "行っる",
+     14,
+     [
+      "-て"
+     ]
+    ],
+    [
+     "行う",
+     496,
+     [
+      "-て"
+     ]
+    ],
+    [
+     "行つ",
+     496,
+     [
+      "-て"
+     ]
+    ],
+    [
+     "行る",
+     496,
+     [
+      "-て"
+     ]
+    ],
+    [
+     "行く",
+     496,
+     [
+      "-て"
+     ]
+    ],
+    [
+     "行っつ",
+     496,
+     [
+      "imperative"
+     ]
+    ],
+    [
+     "行ってる",
+     4,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "行っつ",
+     32,
+     [
+      "potential",
+      "continuative"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "行った",
+   "results": [
+    [
+     "行った",
+     0,
+     []
+    ],
+    [
+     "行っる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "行う",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "行つ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "行る",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "行く",
+     496,
+     [
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "してしまった",
+   "results": [
+    [
+     "してしまった",
+     0,
+     []
+    ],
+    [
+     "してしまっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "してしまう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "してしまつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "してしまる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "して",
+     32768,
+     [
+      "-しまう",
+      "-た"
+     ]
+    ],
+    [
+     "しる",
+     14,
+     [
+      "-て",
+      "-しまう",
+      "-た"
+     ]
+    ],
+    [
+     "す",
+     496,
+     [
+      "-て",
+      "-しまう",
+      "-た"
+     ]
+    ],
+    [
+     "する",
+     1024,
+     [
+      "-て",
+      "-しまう",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "美しくない",
+   "results": [
+    [
+     "美しくない",
+     0,
+     []
+    ],
+    [
+     "美しくないる",
+     4,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "美しくなう",
+     496,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "美しい",
+     4096,
+     [
+      "negative"
+     ]
+    ],
+    [
+     "美しくる",
+     14,
+     [
+      "negative"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "美しかった",
+   "results": [
+    [
+     "美しかった",
+     0,
+     []
+    ],
+    [
+     "美しい",
+     4096,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "美しかっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "美しかう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "美しかつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "美しかる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "美し",
+     540672,
+     [
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "分かんない",
+   "results": [
+    [
+     "分かんない",
+     0,
+     []
+    ],
+    [
+     "分かんないる",
+     4,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "分かんなう",
+     496,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "分かんる",
+     14,
+     [
+      "negative"
+     ]
+    ],
+    [
+     "分からない",
+     4096,
+     [
+      "n-slang"
+     ]
+    ],
+    [
+     "分からる",
+     14,
+     [
+      "negative",
+      "n-slang"
+     ]
+    ],
+    [
+     "分かる",
+     496,
+     [
+      "negative",
+      "n-slang"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べたい",
+   "results": [
+    [
+     "食べたい",
+     0,
+     []
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "-たい"
+     ]
+    ],
+    [
+     "食べたいる",
+     4,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "食べたう",
+     496,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "-たい"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べます",
+   "results": [
+    [
+     "食べます",
+     0,
+     []
+    ],
+    [
+     "食べむ",
+     496,
+     [
+      "short causative"
+     ]
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "-ます"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "-ます"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べよう",
+   "results": [
+    [
+     "食べよう",
+     0,
+     []
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "volitional"
+     ]
+    ],
+    [
+     "食べよく",
+     131072,
+     [
+      "kansai-ben"
+     ]
+    ],
+    [
+     "食べよく",
+     131072,
+     [
+      "kansai-ben"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "volitional"
+     ]
+    ],
+    [
+     "食べよい",
+     4096,
+     [
+      "-く",
+      "kansai-ben"
+     ]
+    ],
+    [
+     "食べよい",
+     4096,
+     [
+      "-く",
+      "kansai-ben"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べれば",
+   "results": [
+    [
+     "食べれば",
+     0,
+     []
+    ],
+    [
+     "食べる",
+     4094,
+     [
+      "-ば"
+     ]
+    ],
+    [
+     "食べ",
+     8192,
+     [
+      "-ば"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "-ば"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "食べちゃった",
+   "results": [
+    [
+     "食べちゃった",
+     0,
+     []
+    ],
+    [
+     "食べちゃっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べちゃう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べちゃつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べちゃる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "食べる",
+     14,
+     [
+      "-ちゃう",
+      "-た"
+     ]
+    ],
+    [
+     "食ぶ",
+     32,
+     [
+      "potential",
+      "-ちゃう",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "行かせる",
+   "results": [
+    [
+     "行かせる",
+     0,
+     []
+    ],
+    [
+     "行く",
+     496,
+     [
+      "causative"
+     ]
+    ],
+    [
+     "行かす",
+     32,
+     [
+      "potential"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "持参した",
+   "results": [
+    [
+     "持参した",
+     0,
+     []
+    ],
+    [
+     "持参しる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "持参す",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "持参する",
+     1024,
+     [
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "来なかった",
+   "results": [
+    [
+     "来なかった",
+     0,
+     []
+    ],
+    [
+     "来ない",
+     4096,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来なかっる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来なかう",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来なかつ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来なかる",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来な",
+     540672,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "来る",
+     14,
+     [
+      "negative",
+      "-た"
+     ]
+    ],
+    [
+     "来る",
+     512,
+     [
+      "negative",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "読んでいる",
+   "results": [
+    [
+     "読んでいる",
+     0,
+     []
+    ],
+    [
+     "読んで",
+     32768,
+     [
+      "-いる"
+     ]
+    ],
+    [
+     "読ぬ",
+     496,
+     [
+      "-て",
+      "-いる"
+     ]
+    ],
+    [
+     "読ぶ",
+     496,
+     [
+      "-て",
+      "-いる"
+     ]
+    ],
+    [
+     "読む",
+     496,
+     [
+      "-て",
+      "-いる"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "見られる",
+   "results": [
+    [
+     "見られる",
+     0,
+     []
+    ],
+    [
+     "見る",
+     496,
+     [
+      "passive"
+     ]
+    ],
+    [
+     "見らる",
+     46,
+     [
+      "potential"
+     ]
+    ],
+    [
+     "見る",
+     14,
+     [
+      "potential or passive"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "書かれた",
+   "results": [
+    [
+     "書かれた",
+     0,
+     []
+    ],
+    [
+     "書かれる",
+     14,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "書く",
+     496,
+     [
+      "passive",
+      "-た"
+     ]
+    ],
+    [
+     "書かる",
+     46,
+     [
+      "potential",
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "泳いだ",
+   "results": [
+    [
+     "泳いだ",
+     0,
+     []
+    ],
+    [
+     "泳ぐ",
+     496,
+     [
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "死んだ",
+   "results": [
+    [
+     "死んだ",
+     0,
+     []
+    ],
+    [
+     "死ぬ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "死ぶ",
+     496,
+     [
+      "-た"
+     ]
+    ],
+    [
+     "死む",
+     496,
+     [
+      "-た"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "飛ばない",
+   "results": [
+    [
+     "飛ばない",
+     0,
+     []
+    ],
+    [
+     "飛ばないる",
+     4,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "飛ばなう",
+     496,
+     [
+      "continuative"
+     ]
+    ],
+    [
+     "飛ばる",
+     14,
+     [
+      "negative"
+     ]
+    ],
+    [
+     "飛ぶ",
+     496,
+     [
+      "negative"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "待ちます",
+   "results": [
+    [
+     "待ちます",
+     0,
+     []
+    ],
+    [
+     "待ちむ",
+     496,
+     [
+      "short causative"
+     ]
+    ],
+    [
+     "待ちる",
+     14,
+     [
+      "-ます"
+     ]
+    ],
+    [
+     "待つ",
+     32,
+     [
+      "-ます"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "させられる",
+   "results": [
+    [
+     "させられる",
+     0,
+     []
+    ],
+    [
+     "させる",
+     496,
+     [
+      "passive"
+     ]
+    ],
+    [
+     "させらる",
+     46,
+     [
+      "potential"
+     ]
+    ],
+    [
+     "させる",
+     14,
+     [
+      "potential or passive"
+     ]
+    ],
+    [
+     "さする",
+     1024,
+     [
+      "potential or passive"
+     ]
+    ],
+    [
+     "る",
+     14,
+     [
+      "causative",
+      "potential or passive"
+     ]
+    ],
+    [
+     "す",
+     496,
+     [
+      "causative",
+      "potential or passive"
+     ]
+    ],
+    [
+     "する",
+     1024,
+     [
+      "causative",
+      "potential or passive"
+     ]
+    ],
+    [
+     "さす",
+     32,
+     [
+      "potential",
+      "potential or passive"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "静かな",
+   "results": [
+    [
+     "静かな",
+     0,
+     []
+    ]
+   ]
+  },
+  {
+   "input": "早く",
+   "results": [
+    [
+     "早く",
+     0,
+     []
+    ],
+    [
+     "早い",
+     4096,
+     [
+      "-く"
+     ]
+    ]
+   ]
+  },
+  {
+   "input": "高すぎる",
+   "results": [
+    [
+     "高すぎる",
+     0,
+     []
+    ],
+    [
+     "高い",
+     4096,
+     [
+      "-すぎる"
+     ]
+    ],
+    [
+     "高る",
+     14,
+     [
+      "-すぎる"
+     ]
+    ]
+   ]
+  }
+ ],
+ "lookup": [
+  {
+   "input": "食べなかったよ",
+   "results": [
+    {
+     "source": "食べなかった",
+     "deinflected": "食べる",
+     "trace": [
+      "negative",
+      "-た"
+     ],
+     "entry": {
+      "expression": "食べる",
+      "reading": "たべる",
+      "dictionary": "JM",
+      "rules": "v1",
+      "term_tags": "⭐ ichi news13k",
+      "score": 100,
+      "sequence": 1,
+      "senses": [
+       [
+        "v1 vt",
+        [
+         "to eat"
+        ]
+       ],
+       [
+        "v1 vt",
+        [
+         "to live on (e.g. a salary)",
+         "to subsist on"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 3,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "瞳がある",
+   "results": [
+    {
+     "source": "瞳",
+     "deinflected": "瞳",
+     "trace": [],
+     "entry": {
+      "expression": "瞳",
+      "reading": "ひとみ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "news11k",
+      "score": 100,
+      "sequence": 6,
+      "senses": [
+       [
+        "n",
+        [
+         "pupil (of the eye)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       0
+      ],
+      "stars": 3,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "オバケが",
+   "results": [
+    {
+     "source": "オバケ",
+     "deinflected": "おばけ",
+     "trace": [],
+     "entry": {
+      "expression": "お化け",
+      "reading": "おばけ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 5,
+      "senses": [
+       [
+        "n",
+        [
+         "goblin",
+         "monster"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "持参したタイプ",
+   "results": [
+    {
+     "source": "持参",
+     "deinflected": "持参",
+     "trace": [],
+     "entry": {
+      "expression": "持参",
+      "reading": "じさん",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "news8k",
+      "score": 100,
+      "sequence": 4,
+      "senses": [
+       [
+        "n vs",
+        [
+         "bringing",
+         "taking",
+         "carrying"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       0,
+       1
+      ],
+      "stars": 4,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "行く",
+   "results": [
+    {
+     "source": "行く",
+     "deinflected": "行く",
+     "trace": [],
+     "entry": {
+      "expression": "行く",
+      "reading": "いく",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "⭐ ichi news1k",
+      "score": 100,
+      "sequence": 2,
+      "senses": [
+       [
+        "v5k-s vi",
+        [
+         "to go",
+         "to move (towards)"
+        ]
+       ]
+      ],
+      "frequencies": [
+       [
+        "Meta",
+        44,
+        "44"
+       ]
+      ],
+      "pitches": [],
+      "stars": 5,
+      "rank": 44
+     }
+    }
+   ]
+  },
+  {
+   "input": "持参",
+   "results": [
+    {
+     "source": "持参",
+     "deinflected": "持参",
+     "trace": [],
+     "entry": {
+      "expression": "持参",
+      "reading": "じさん",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "news8k",
+      "score": 100,
+      "sequence": 4,
+      "senses": [
+       [
+        "n vs",
+        [
+         "bringing",
+         "taking",
+         "carrying"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       0,
+       1
+      ],
+      "stars": 4,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "お化け",
+   "results": [
+    {
+     "source": "お化け",
+     "deinflected": "お化け",
+     "trace": [],
+     "entry": {
+      "expression": "お化け",
+      "reading": "おばけ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 5,
+      "senses": [
+       [
+        "n",
+        [
+         "goblin",
+         "monster"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "行って",
+   "results": [
+    {
+     "source": "行って",
+     "deinflected": "行く",
+     "trace": [
+      "-て"
+     ],
+     "entry": {
+      "expression": "行く",
+      "reading": "いく",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "⭐ ichi news1k",
+      "score": 100,
+      "sequence": 2,
+      "senses": [
+       [
+        "v5k-s vi",
+        [
+         "to go",
+         "to move (towards)"
+        ]
+       ]
+      ],
+      "frequencies": [
+       [
+        "Meta",
+        44,
+        "44"
+       ]
+      ],
+      "pitches": [],
+      "stars": 5,
+      "rank": 44
+     }
+    },
+    {
+     "source": "行って",
+     "deinflected": "行う",
+     "trace": [
+      "-て"
+     ],
+     "entry": {
+      "expression": "行う",
+      "reading": "おこなう",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "⭐ news1k",
+      "score": 100,
+      "sequence": 20,
+      "senses": [
+       [
+        "v5",
+        [
+         "to carry out"
+        ]
+       ]
+      ],
+      "frequencies": [
+       [
+        "Meta",
+        361,
+        "361"
+       ]
+      ],
+      "pitches": [],
+      "stars": 5,
+      "rank": 361
+     }
+    }
+   ]
+  },
+  {
+   "input": "瞳",
+   "results": [
+    {
+     "source": "瞳",
+     "deinflected": "瞳",
+     "trace": [],
+     "entry": {
+      "expression": "瞳",
+      "reading": "ひとみ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "news11k",
+      "score": 100,
+      "sequence": 6,
+      "senses": [
+       [
+        "n",
+        [
+         "pupil (of the eye)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       0
+      ],
+      "stars": 3,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "美しかった",
+   "results": [
+    {
+     "source": "美しかった",
+     "deinflected": "美しい",
+     "trace": [
+      "-た"
+     ],
+     "entry": {
+      "expression": "美しい",
+      "reading": "うつくしい",
+      "dictionary": "JM",
+      "rules": "adj-i",
+      "term_tags": "news3k",
+      "score": 100,
+      "sequence": 8,
+      "senses": [
+       [
+        "adj-i",
+        [
+         "beautiful",
+         "lovely"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       4
+      ],
+      "stars": 5,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ひとつください",
+   "results": [
+    {
+     "source": "ひとつ",
+     "deinflected": "ひとつ",
+     "trace": [],
+     "entry": {
+      "expression": "ひとつ",
+      "reading": "ひとつ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 30,
+      "senses": [
+       [
+        "n",
+        [
+         "one"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "かえる",
+   "results": [
+    {
+     "source": "かえる",
+     "deinflected": "かえる",
+     "trace": [],
+     "entry": {
+      "expression": "帰る",
+      "reading": "かえる",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 40,
+      "senses": [
+       [
+        "v5",
+        [
+         "to return"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    },
+    {
+     "source": "かえる",
+     "deinflected": "かえる",
+     "trace": [],
+     "entry": {
+      "expression": "蛙",
+      "reading": "かえる",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 41,
+      "senses": [
+       [
+        "n",
+        [
+         "frog"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "タイプライターになります",
+   "results": [
+    {
+     "source": "タイプライター",
+     "deinflected": "タイプライター",
+     "trace": [],
+     "entry": {
+      "expression": "タイプライター",
+      "reading": "タイプライター",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 50,
+      "senses": [
+       [
+        "n",
+        [
+         "typewriter"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    },
+    {
+     "source": "タイプ",
+     "deinflected": "タイプ",
+     "trace": [],
+     "entry": {
+      "expression": "タイプ",
+      "reading": "タイプ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 51,
+      "senses": [
+       [
+        "n",
+        [
+         "type"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "と言った",
+   "results": [
+    {
+     "source": "と",
+     "deinflected": "と",
+     "trace": [],
+     "entry": {
+      "expression": "と",
+      "reading": "と",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 53,
+      "senses": [
+       [
+        "prt",
+        [
+         "and; with"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "うかつ",
+   "results": [
+    {
+     "source": "うか",
+     "deinflected": "うか",
+     "trace": [],
+     "entry": {
+      "expression": "羽化",
+      "reading": "うか",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 55,
+      "senses": [
+       [
+        "n vs",
+        [
+         "emergence (of an insect)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ちゃん",
+   "results": [
+    {
+     "source": "ちゃん",
+     "deinflected": "ちゃん",
+     "trace": [],
+     "entry": {
+      "expression": "ちゃん",
+      "reading": "ちゃん",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 57,
+      "senses": [
+       [
+        "suf",
+        [
+         "suffix for familiar person"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    },
+    {
+     "source": "ちゃん",
+     "deinflected": "ちゃん",
+     "trace": [],
+     "entry": {
+      "expression": "父",
+      "reading": "ちゃん",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 90,
+      "sequence": 56,
+      "senses": [
+       [
+        "n arch",
+        [
+         "father (archaic)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "父",
+   "results": [
+    {
+     "source": "父",
+     "deinflected": "父",
+     "trace": [],
+     "entry": {
+      "expression": "父",
+      "reading": "ちち",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "news2k",
+      "score": 100,
+      "sequence": 56,
+      "senses": [
+       [
+        "n",
+        [
+         "father"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 5,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "分かんない",
+   "results": [
+    {
+     "source": "分かんない",
+     "deinflected": "分かる",
+     "trace": [
+      "negative",
+      "n-slang"
+     ],
+     "entry": {
+      "expression": "分かる",
+      "reading": "わかる",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "news1k",
+      "score": 100,
+      "sequence": 9,
+      "senses": [
+       [
+        "v5r vi",
+        [
+         "to understand"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 5,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ギルベルト",
+   "results": []
+  },
+  {
+   "input": "こちらが持参したタイプライターになります",
+   "results": []
+  },
+  {
+   "input": "食べなかったよ",
+   "results": [
+    {
+     "source": "食べなかった",
+     "deinflected": "食べる",
+     "trace": [
+      "negative",
+      "-た"
+     ],
+     "entry": {
+      "expression": "食べる",
+      "reading": "たべる",
+      "dictionary": "JM",
+      "rules": "v1",
+      "term_tags": "⭐ ichi news13k",
+      "score": 100,
+      "sequence": 1,
+      "senses": [
+       [
+        "v1 vt",
+        [
+         "to eat"
+        ]
+       ],
+       [
+        "v1 vt",
+        [
+         "to live on (e.g. a salary)",
+         "to subsist on"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 3,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ひとつください",
+   "results": [
+    {
+     "source": "ひとつ",
+     "deinflected": "ひとつ",
+     "trace": [],
+     "entry": {
+      "expression": "ひとつ",
+      "reading": "ひとつ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 30,
+      "senses": [
+       [
+        "n",
+        [
+         "one"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "お化けがいる",
+   "results": [
+    {
+     "source": "お化け",
+     "deinflected": "お化け",
+     "trace": [],
+     "entry": {
+      "expression": "お化け",
+      "reading": "おばけ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 5,
+      "senses": [
+       [
+        "n",
+        [
+         "goblin",
+         "monster"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "美しい瞳",
+   "results": [
+    {
+     "source": "美しい",
+     "deinflected": "美しい",
+     "trace": [],
+     "entry": {
+      "expression": "美しい",
+      "reading": "うつくしい",
+      "dictionary": "JM",
+      "rules": "adj-i",
+      "term_tags": "news3k",
+      "score": 100,
+      "sequence": 8,
+      "senses": [
+       [
+        "adj-i",
+        [
+         "beautiful",
+         "lovely"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       4
+      ],
+      "stars": 5,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ギルベルト少佐と言った",
+   "results": []
+  },
+  {
+   "input": "行ってらっしゃい！",
+   "results": [
+    {
+     "source": "行って",
+     "deinflected": "行く",
+     "trace": [
+      "-て"
+     ],
+     "entry": {
+      "expression": "行く",
+      "reading": "いく",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "⭐ ichi news1k",
+      "score": 100,
+      "sequence": 2,
+      "senses": [
+       [
+        "v5k-s vi",
+        [
+         "to go",
+         "to move (towards)"
+        ]
+       ]
+      ],
+      "frequencies": [
+       [
+        "Meta",
+        44,
+        "44"
+       ]
+      ],
+      "pitches": [],
+      "stars": 5,
+      "rank": 44
+     }
+    },
+    {
+     "source": "行って",
+     "deinflected": "行う",
+     "trace": [
+      "-て"
+     ],
+     "entry": {
+      "expression": "行う",
+      "reading": "おこなう",
+      "dictionary": "JM",
+      "rules": "v5",
+      "term_tags": "⭐ news1k",
+      "score": 100,
+      "sequence": 20,
+      "senses": [
+       [
+        "v5",
+        [
+         "to carry out"
+        ]
+       ]
+      ],
+      "frequencies": [
+       [
+        "Meta",
+        361,
+        "361"
+       ]
+      ],
+      "pitches": [],
+      "stars": 5,
+      "rank": 361
+     }
+    }
+   ]
+  },
+  {
+   "input": "Hello 本当に怖い",
+   "results": []
+  },
+  {
+   "input": "うかつ",
+   "results": [
+    {
+     "source": "うか",
+     "deinflected": "うか",
+     "trace": [],
+     "entry": {
+      "expression": "羽化",
+      "reading": "うか",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 55,
+      "senses": [
+       [
+        "n vs",
+        [
+         "emergence (of an insect)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "ちゃんと分かんない",
+   "results": [
+    {
+     "source": "ちゃん",
+     "deinflected": "ちゃん",
+     "trace": [],
+     "entry": {
+      "expression": "ちゃん",
+      "reading": "ちゃん",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 57,
+      "senses": [
+       [
+        "suf",
+        [
+         "suffix for familiar person"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    },
+    {
+     "source": "ちゃん",
+     "deinflected": "ちゃん",
+     "trace": [],
+     "entry": {
+      "expression": "父",
+      "reading": "ちゃん",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 90,
+      "sequence": 56,
+      "senses": [
+       [
+        "n arch",
+        [
+         "father (archaic)"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "愛してる",
+   "results": [
+    {
+     "source": "愛してる",
+     "deinflected": "愛する",
+     "trace": [
+      "-て",
+      "-いる"
+     ],
+     "entry": {
+      "expression": "愛する",
+      "reading": "あいする",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "news4k",
+      "score": 100,
+      "sequence": 61,
+      "senses": [
+       [
+        "vs-s vt",
+        [
+         "to love"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 4,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "長い時間",
+   "results": [
+    {
+     "source": "長い",
+     "deinflected": "長い",
+     "trace": [],
+     "entry": {
+      "expression": "長い",
+      "reading": "ながい",
+      "dictionary": "JM",
+      "rules": "adj-i",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 64,
+      "senses": [
+       [
+        "adj-i",
+        [
+         "long"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "♪～ 愛してる",
+   "results": []
+  },
+  {
+   "input": "タイプライター",
+   "results": [
+    {
+     "source": "タイプライター",
+     "deinflected": "タイプライター",
+     "trace": [],
+     "entry": {
+      "expression": "タイプライター",
+      "reading": "タイプライター",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 50,
+      "senses": [
+       [
+        "n",
+        [
+         "typewriter"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    },
+    {
+     "source": "タイプ",
+     "deinflected": "タイプ",
+     "trace": [],
+     "entry": {
+      "expression": "タイプ",
+      "reading": "タイプ",
+      "dictionary": "JM",
+      "rules": "",
+      "term_tags": "",
+      "score": 100,
+      "sequence": 51,
+      "senses": [
+       [
+        "n",
+        [
+         "type"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [],
+      "stars": 0,
+      "rank": null
+     }
+    }
+   ]
+  },
+  {
+   "input": "持参します。行こう",
+   "results": [
+    {
+     "source": "持参",
+     "deinflected": "持参",
+     "trace": [],
+     "entry": {
+      "expression": "持参",
+      "reading": "じさん",
+      "dictionary": "JM",
+      "rules": "vs",
+      "term_tags": "news8k",
+      "score": 100,
+      "sequence": 4,
+      "senses": [
+       [
+        "n vs",
+        [
+         "bringing",
+         "taking",
+         "carrying"
+        ]
+       ]
+      ],
+      "frequencies": [],
+      "pitches": [
+       0,
+       1
+      ],
+      "stars": 4,
+      "rank": null
+     }
+    }
+   ]
+  }
+ ],
+ "tokenize": [
+  {
+   "text": "こちらが持参したタイプライターになります",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 1,
+     "text": "こ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 1,
+     "end": 2,
+     "text": "ち",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 2,
+     "end": 3,
+     "text": "ら",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 3,
+     "end": 4,
+     "text": "が",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 4,
+     "end": 6,
+     "text": "持参",
+     "expression": "持参",
+     "reading": "じさん",
+     "word_id": [
+      "JM",
+      4
+     ],
+     "pos": [
+      "n",
+      "vs"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 6,
+     "end": 8,
+     "text": "した",
+     "expression": "する",
+     "reading": "する",
+     "word_id": [
+      "JM",
+      3
+     ],
+     "pos": [
+      "vs-i"
+     ],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 8,
+     "end": 15,
+     "text": "タイプライター",
+     "expression": "タイプライター",
+     "reading": "タイプライター",
+     "word_id": [
+      "JM",
+      50
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 15,
+     "end": 16,
+     "text": "に",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 16,
+     "end": 17,
+     "text": "な",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 17,
+     "end": 18,
+     "text": "り",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 18,
+     "end": 19,
+     "text": "ま",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 19,
+     "end": 20,
+     "text": "す",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "食べなかったよ",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 6,
+     "text": "食べなかった",
+     "expression": "食べる",
+     "reading": "たべる",
+     "word_id": [
+      "JM",
+      1
+     ],
+     "pos": [
+      "v1",
+      "vt"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 6,
+     "end": 7,
+     "text": "よ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "ひとつください",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "ひとつ",
+     "expression": "ひとつ",
+     "reading": "ひとつ",
+     "word_id": [
+      "JM",
+      30
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 3,
+     "end": 7,
+     "text": "ください",
+     "expression": "ください",
+     "reading": "ください",
+     "word_id": [
+      "JM",
+      58
+     ],
+     "pos": [
+      "aux-v"
+     ],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "お化けがいる",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "お化け",
+     "expression": "お化け",
+     "reading": "おばけ",
+     "word_id": [
+      "JM",
+      5
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 3,
+     "end": 4,
+     "text": "が",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 4,
+     "end": 5,
+     "text": "い",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 5,
+     "end": 6,
+     "text": "る",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "美しい瞳",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "美しい",
+     "expression": "美しい",
+     "reading": "うつくしい",
+     "word_id": [
+      "JM",
+      8
+     ],
+     "pos": [
+      "adj-i"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 3,
+     "end": 4,
+     "text": "瞳",
+     "expression": "瞳",
+     "reading": "ひとみ",
+     "word_id": [
+      "JM",
+      6
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "ギルベルト少佐と言った",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 5,
+     "text": "ギルベルト",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 5,
+     "end": 7,
+     "text": "少佐",
+     "expression": "少佐",
+     "reading": "しょうさ",
+     "word_id": [
+      "JM",
+      7
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 7,
+     "end": 8,
+     "text": "と",
+     "expression": "と",
+     "reading": "と",
+     "word_id": [
+      "JM",
+      53
+     ],
+     "pos": [
+      "prt"
+     ],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 8,
+     "end": 11,
+     "text": "言った",
+     "expression": "言う",
+     "reading": "いう",
+     "word_id": [
+      "JM",
+      54
+     ],
+     "pos": [
+      "v5u",
+      "vt"
+     ],
+     "rank": 120,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "行ってらっしゃい！",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "行って",
+     "expression": "行く",
+     "reading": "いく",
+     "word_id": [
+      "JM",
+      2
+     ],
+     "pos": [
+      "v5k-s",
+      "vi"
+     ],
+     "rank": 44,
+     "vocab": false
+    },
+    {
+     "start": 3,
+     "end": 4,
+     "text": "ら",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 4,
+     "end": 5,
+     "text": "っ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 5,
+     "end": 6,
+     "text": "し",
+     "expression": "する",
+     "reading": "する",
+     "word_id": [
+      "JM",
+      3
+     ],
+     "pos": [
+      "vs-i"
+     ],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 6,
+     "end": 7,
+     "text": "ゃ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 7,
+     "end": 8,
+     "text": "い",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 8,
+     "end": 9,
+     "text": "！",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "Hello 本当に怖い",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 6,
+     "text": "Hello ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 6,
+     "end": 8,
+     "text": "本当",
+     "expression": "本当",
+     "reading": "ほんとう",
+     "word_id": [
+      "JM",
+      60
+     ],
+     "pos": [
+      "adj-na",
+      "n"
+     ],
+     "rank": 900,
+     "vocab": true
+    },
+    {
+     "start": 8,
+     "end": 9,
+     "text": "に",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 9,
+     "end": 11,
+     "text": "怖い",
+     "expression": "怖い",
+     "reading": "こわい",
+     "word_id": [
+      "JM",
+      59
+     ],
+     "pos": [
+      "adj-i"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "うかつ",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 1,
+     "text": "う",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 1,
+     "end": 2,
+     "text": "か",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 2,
+     "end": 3,
+     "text": "つ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "ちゃんと分かんない",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "ちゃん",
+     "expression": "ちゃん",
+     "reading": "ちゃん",
+     "word_id": [
+      "JM",
+      57
+     ],
+     "pos": [
+      "suf"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 3,
+     "end": 4,
+     "text": "と",
+     "expression": "と",
+     "reading": "と",
+     "word_id": [
+      "JM",
+      53
+     ],
+     "pos": [
+      "prt"
+     ],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 4,
+     "end": 9,
+     "text": "分かんない",
+     "expression": "分かる",
+     "reading": "わかる",
+     "word_id": [
+      "JM",
+      9
+     ],
+     "pos": [
+      "v5r",
+      "vi"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "愛してる",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 4,
+     "text": "愛してる",
+     "expression": "愛する",
+     "reading": "あいする",
+     "word_id": [
+      "JM",
+      61
+     ],
+     "pos": [
+      "vs-s",
+      "vt"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "長い時間",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 2,
+     "text": "長い",
+     "expression": "長い",
+     "reading": "ながい",
+     "word_id": [
+      "JM",
+      64
+     ],
+     "pos": [
+      "adj-i"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 2,
+     "end": 4,
+     "text": "時間",
+     "expression": "時間",
+     "reading": "じかん",
+     "word_id": [
+      "JM",
+      63
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": 250,
+     "vocab": false
+    }
+   ]
+  },
+  {
+   "text": "♪～ 愛してる",
+   "song": true,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 3,
+     "text": "♪～ ",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 3,
+     "end": 7,
+     "text": "愛してる",
+     "expression": "愛する",
+     "reading": "あいする",
+     "word_id": [
+      "JM",
+      61
+     ],
+     "pos": [
+      "vs-s",
+      "vt"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "タイプライター",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 7,
+     "text": "タイプライター",
+     "expression": "タイプライター",
+     "reading": "タイプライター",
+     "word_id": [
+      "JM",
+      50
+     ],
+     "pos": [
+      "n"
+     ],
+     "rank": null,
+     "vocab": true
+    }
+   ]
+  },
+  {
+   "text": "持参します。行こう",
+   "song": false,
+   "tokens": [
+    {
+     "start": 0,
+     "end": 2,
+     "text": "持参",
+     "expression": "持参",
+     "reading": "じさん",
+     "word_id": [
+      "JM",
+      4
+     ],
+     "pos": [
+      "n",
+      "vs"
+     ],
+     "rank": null,
+     "vocab": true
+    },
+    {
+     "start": 2,
+     "end": 5,
+     "text": "します",
+     "expression": "する",
+     "reading": "する",
+     "word_id": [
+      "JM",
+      3
+     ],
+     "pos": [
+      "vs-i"
+     ],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 5,
+     "end": 6,
+     "text": "。",
+     "expression": "",
+     "reading": "",
+     "word_id": null,
+     "pos": [],
+     "rank": null,
+     "vocab": false
+    },
+    {
+     "start": 6,
+     "end": 9,
+     "text": "行こう",
+     "expression": "行く",
+     "reading": "いく",
+     "word_id": [
+      "JM",
+      2
+     ],
+     "pos": [
+      "v5k-s",
+      "vi"
+     ],
+     "rank": 44,
+     "vocab": false
+    }
+   ]
+  }
+ ],
+ "known": {
+  "by_term": {
+   "一つ": "mature",
+   "瞳": "new",
+   "持参": "learning",
+   "かえる": "mature",
+   "美しい": "learning"
+  },
+  "mined": [
+   "少佐"
+  ],
+  "by_id": [
+   [
+    "JM",
+    4,
+    "learning"
+   ],
+   [
+    "JM",
+    6,
+    "new"
+   ],
+   [
+    "JM",
+    8,
+    "learning"
+   ],
+   [
+    "JM",
+    30,
+    "mature"
+   ]
+  ],
+  "word_ids": {
+   "一つ": [
+    [
+     "JM",
+     30
+    ]
+   ],
+   "持参": [
+    [
+     "JM",
+     4
+    ]
+   ],
+   "瞳": [
+    [
+     "JM",
+     6
+    ]
+   ],
+   "美しい": [
+    [
+     "JM",
+     8
+    ]
+   ],
+   "帰る": [
+    [
+     "JM",
+     40
+    ]
+   ],
+   "蛙": [
+    [
+     "JM",
+     41
+    ]
+   ]
+  },
+  "statuses": [
+   {
+    "text": "こちらが持参したタイプライターになります",
+    "status": [
+     null,
+     null,
+     null,
+     null,
+     "learning",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "食べなかったよ",
+    "status": [
+     null,
+     null
+    ]
+   },
+   {
+    "text": "ひとつください",
+    "status": [
+     "mature",
+     null
+    ]
+   },
+   {
+    "text": "お化けがいる",
+    "status": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "美しい瞳",
+    "status": [
+     "learning",
+     "new"
+    ]
+   },
+   {
+    "text": "ギルベルト少佐と言った",
+    "status": [
+     null,
+     "mined",
+     null,
+     null
+    ]
+   },
+   {
+    "text": "行ってらっしゃい！",
+    "status": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "Hello 本当に怖い",
+    "status": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "うかつ",
+    "status": [
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "ちゃんと分かんない",
+    "status": [
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "text": "愛してる",
+    "status": [
+     null
+    ]
+   },
+   {
+    "text": "長い時間",
+    "status": [
+     null,
+     null
+    ]
+   },
+   {
+    "text": "♪～ 愛してる",
+    "status": [
+     null,
+     null
+    ]
+   },
+   {
+    "text": "タイプライター",
+    "status": [
+     null
+    ]
+   },
+   {
+    "text": "持参します。行こう",
+    "status": [
+     "learning",
+     null,
+     null,
+     null
+    ]
+   }
+  ]
+ },
+ "coverage": {
+  "sentences": [
+   "こちらが持参したタイプライターになります",
+   "食べなかったよ",
+   "ひとつください",
+   "お化けがいる",
+   "美しい瞳",
+   "ギルベルト少佐と言った",
+   "行ってらっしゃい！",
+   "Hello 本当に怖い",
+   "うかつ",
+   "ちゃんと分かんない",
+   "愛してる",
+   "長い時間",
+   "♪～ 愛してる",
+   "タイプライター",
+   "持参します。行こう"
+  ],
+  "counts": [
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   2,
+   0,
+   2,
+   1,
+   1,
+   -1,
+   1,
+   0
+  ],
+  "words": 16,
+  "known": 6,
+  "unknown_unique": 9,
+  "i1_lines": 6
+ },
+ "template": [
+  {
+   "input": "持参したタイプライターになります",
+   "sentence": "こちらが\n持参したタイプライターになります",
+   "start": 5,
+   "len": 2,
+   "fields": {
+    "Front target word": "持参",
+    "Front sentence": "こちらが<br><strong>持参</strong>したタイプライターになります",
+    "Back translation": "A &lt;test&gt; line",
+    "Back explanation": "<p>持参 (じさん) ★★★★</p><p>∙ bringing; taking; carrying</p>",
+    "Back-Image": "<img src=\"a.jpg\">",
+    "Back-audio": "[sound:w.wav]",
+    "Back-audio-example": "",
+    "All": "持参[じさん]|bringing; taking; carrying|★★★★|こちらが<br>持参したタイプライターになります|Show &amp; Co|1:02:05|[0], [1]||じさん|{unknown}"
+   }
+  },
+  {
+   "input": "瞳",
+   "sentence": "美しい瞳",
+   "start": 3,
+   "len": 1,
+   "fields": {
+    "Front target word": "瞳",
+    "Front sentence": "美しい<strong>瞳</strong>",
+    "Back translation": "A &lt;test&gt; line",
+    "Back explanation": "<p>瞳 (ひとみ) ★★★</p><p>∙ pupil (of the eye)</p>",
+    "Back-Image": "<img src=\"a.jpg\">",
+    "Back-audio": "[sound:w.wav]",
+    "Back-audio-example": "",
+    "All": "瞳[ひとみ]|pupil (of the eye)|★★★|美しい瞳|Show &amp; Co|1:02:05|[0]||ひとみ|{unknown}"
+   }
+  },
+  {
+   "input": "行ってらっしゃい",
+   "sentence": "行ってらっしゃい",
+   "start": 0,
+   "len": 2,
+   "fields": {
+    "Front target word": "行く",
+    "Front sentence": "<strong>行っ</strong>てらっしゃい",
+    "Back translation": "A &lt;test&gt; line",
+    "Back explanation": "<p>行く (いく) ★★★★★</p><p>∙ to go; to move (towards)</p>",
+    "Back-Image": "<img src=\"a.jpg\">",
+    "Back-audio": "[sound:w.wav]",
+    "Back-audio-example": "",
+    "All": "行[い]く|to go; to move (towards)|★★★★★|行ってらっしゃい|Show &amp; Co|1:02:05||44|いく|{unknown}"
+   }
+  }
+ ],
+ "timestamps": [
+  [
+   -114000,
+   "0:00"
+  ],
+  [
+   0,
+   "0:00"
+  ],
+  [
+   59999,
+   "0:59"
+  ],
+  [
+   61000,
+   "1:01"
+  ],
+  [
+   3599000,
+   "59:59"
+  ],
+  [
+   3600000,
+   "1:00:00"
+  ],
+  [
+   36061000,
+   "10:01:01"
+  ]
+ ],
+ "kana": {
+  "kata_to_hira": [
+   [
+    "オバケ",
+    "おばけ"
+   ],
+   [
+    "ヴァイオレット",
+    "ゔぁいおれっと"
+   ],
+   [
+    "ヶ月ー",
+    "ゖ月ー"
+   ],
+   [
+    "abcカ",
+    "abcか"
+   ]
+  ],
+  "hira_to_kata": [
+   [
+    "おばけ",
+    "オバケ"
+   ],
+   [
+    "ゔぁ",
+    "ヴァ"
+   ],
+   [
+    "ゖ",
+    "ヶ"
+   ]
+  ],
+  "furigana": [
+   [
+    "食べる",
+    "たべる",
+    "食[た]べる"
+   ],
+   [
+    "持参",
+    "じさん",
+    "持参[じさん]"
+   ],
+   [
+    "お化け",
+    "おばけ",
+    "お 化[ば]け"
+   ],
+   [
+    "取り扱い",
+    "とりあつかい",
+    "取[と]り 扱[あつか]い"
+   ],
+   [
+    "日本",
+    "にほん",
+    "日本[にほん]"
+   ],
+   [
+    "食べる",
+    "",
+    "食べる"
+   ],
+   [
+    "ひとつ",
+    "ひとつ",
+    "ひとつ"
+   ],
+   [
+    "一つ",
+    "ひとつ",
+    "一[ひと]つ"
+   ],
+   [
+    "可愛い",
+    "かわいい",
+    "可愛[かわい]い"
+   ],
+   [
+    "取り扱い",
+    "xyz",
+    "取り扱い[xyz]"
+   ]
+  ],
+  "morae": [
+   [
+    "きょう",
+    [
+     "きょ",
+     "う"
+    ]
+   ],
+   [
+    "シャッター",
+    [
+     "シャ",
+     "ッ",
+     "タ",
+     "ー"
+    ]
+   ],
+   [
+    "ちゃん",
+    [
+     "ちゃ",
+     "ん"
+    ]
+   ],
+   [
+    "",
+    []
+   ]
+  ],
+  "pitch_html": [
+   [
+    "やね",
+    1,
+    "<span style='color:#ffb36b; text-decoration: overline'>や</span><span style='color:#ff8c69'>ꜜ</span>ね <span style='color:#8a8a8a'>[1]</span>"
+   ],
+   [
+    "ひとみ",
+    0,
+    "ひ<span style='color:#ffb36b; text-decoration: overline'>と</span><span style='color:#ffb36b; text-decoration: overline'>み</span> <span style='color:#8a8a8a'>[0]</span>"
+   ],
+   [
+    "うつくしい",
+    4,
+    "う<span style='color:#ffb36b; text-decoration: overline'>つ</span><span style='color:#ffb36b; text-decoration: overline'>く</span><span style='color:#ffb36b; text-decoration: overline'>し</span><span style='color:#ff8c69'>ꜜ</span>い <span style='color:#8a8a8a'>[4]</span>"
+   ],
+   [
+    "<&>",
+    2,
+    "&lt;<span style='color:#ffb36b; text-decoration: overline'>&amp;</span><span style='color:#ff8c69'>ꜜ</span>&gt; <span style='color:#8a8a8a'>[2]</span>"
+   ]
+  ]
+ },
+ "names": [
+  {
+   "name": "Smoking.Behind.the.Supermarket.With.You.S01E12.Smoke.12.1080p.NF.WEB-DL.DUAL.AAC2.0.H.264.MSubs-ToonsHub.mkv",
+   "episode": 12,
+   "clean": "Smoking Behind the Supermarket With You",
+   "language": ""
+  },
+  {
+   "name": "[Judas] Bocchi the Rock! - 01.mkv",
+   "episode": 1,
+   "clean": "Bocchi the Rock!",
+   "language": ""
+  },
+  {
+   "name": "[SubsPlease] Frieren - 28 (1080p) [ABCDEF12].mkv",
+   "episode": 28,
+   "clean": "Frieren",
+   "language": ""
+  },
+  {
+   "name": "Violet Evergarden 第05話.ja.srt",
+   "episode": 5,
+   "clean": "Violet Evergarden",
+   "language": "ja"
+  },
+  {
+   "name": "[Group] Show - 07v2 [1080p x265 10bit].mkv",
+   "episode": 7,
+   "clean": "Show - 07v2 mkv",
+   "language": ""
+  },
+  {
+   "name": "Show.EP03.mkv",
+   "episode": 3,
+   "clean": "Show",
+   "language": ""
+  },
+  {
+   "name": "Show E 4 720p.mkv",
+   "episode": 4,
+   "clean": "Show",
+   "language": ""
+  },
+  {
+   "name": "Show 2160p x264 112.mkv",
+   "episode": 112,
+   "clean": "Show 2160p x264 112 mkv",
+   "language": ""
+  },
+  {
+   "name": "ショー 第１２話.ass",
+   "episode": 12,
+   "clean": "ショー",
+   "language": ""
+  },
+  {
+   "name": "話01.srt",
+   "episode": 1,
+   "clean": "話01 srt",
+   "language": ""
+  },
+  {
+   "name": "01. Pilot.mkv",
+   "episode": 1,
+   "clean": "Pilot mkv",
+   "language": ""
+  },
+  {
+   "name": "Movie (2019).mkv",
+   "episode": null,
+   "clean": "Movie mkv",
+   "language": ""
+  },
+  {
+   "name": "Season 2/Show S02E03.ass",
+   "episode": 3,
+   "clean": "",
+   "language": ""
+  }
+ ],
+ "clean_text": [
+  [
+   "<i>（ギルベルト）こちらが持参した</i>",
+   "こちらが持参した",
+   "（ギルベルト）こちらが持参した"
+  ],
+  [
+   "&amp;&lt;b&gt; &#x41;&#66;&nbsp;x",
+   "& AB x",
+   "& AB x"
+  ],
+  [
+   "{\\an8}♪～ 愛してる",
+   "♪～ 愛してる",
+   "♪～ 愛してる"
+  ],
+  [
+   "(少佐) 分かんない",
+   "分かんない",
+   "(少佐) 分かんない"
+  ],
+  [
+   "a\\Nb\\nc\\hd",
+   "a\nb\nc d",
+   "a\nb\nc d"
+  ],
+  [
+   "​ゼロ﻿幅",
+   "ゼロ幅",
+   "ゼロ幅"
+  ],
+  [
+   "  \n  ",
+   "",
+   ""
+  ],
+  [
+   "（長い長い長い長い長い名前の人物です）残る",
+   "（長い長い長い長い長い名前の人物です）残る",
+   "（長い長い長い長い長い名前の人物です）残る"
+  ]
+ ],
+ "subs": [
+  {
+   "file": "english.srt",
+   "language": "en",
+   "lines": [
+    [
+     0,
+     1000,
+     2000,
+     "Hello there"
+    ],
+    [
+     1,
+     3000,
+     4000,
+     "General Kenobi"
+    ]
+   ]
+  },
+  {
+   "file": "sample.ass",
+   "language": "ja",
+   "lines": [
+    [
+     0,
+     1000,
+     3500,
+     "お化けが\nいる\n怖い, 本当に"
+    ],
+    [
+     1,
+     2000,
+     2500,
+     "早い"
+    ],
+    [
+     2,
+     9000,
+     10000,
+     "持参 します"
+    ],
+    [
+     3,
+     9500,
+     11000,
+     "行く\n行こう"
+    ],
+    [
+     4,
+     3723400,
+     3725456,
+     "長い時間"
+    ]
+   ]
+  },
+  {
+   "file": "sample.ja.srt",
+   "language": "ja",
+   "lines": [
+    [
+     0,
+     1000,
+     3500,
+     "こちらが持参した\nタイプライターになります"
+    ],
+    [
+     1,
+     4000,
+     6000,
+     "食べなかった&行った"
+    ],
+    [
+     2,
+     5500,
+     7250,
+     "♪～ 愛してる"
+    ],
+    [
+     3,
+     62500,
+     64050,
+     "美しい瞳"
+    ],
+    [
+     4,
+     80000,
+     82000,
+     "分かんない"
+    ]
+   ]
+  },
+  {
+   "file": "sample.vtt",
+   "language": "ja",
+   "lines": [
+    [
+     0,
+     1000,
+     2500,
+     "する"
+    ],
+    [
+     1,
+     1500,
+     3000,
+     "瞳\nNOTE this is a note\nintro"
+    ],
+    [
+     2,
+     5000,
+     6000,
+     "漢字かんじ"
+    ]
+   ]
+  }
+ ],
+ "sync": [
+  {
+   "track": [
+    18450,
+    22150,
+    25850,
+    29550,
+    33250,
+    36950,
+    40650,
+    44350,
+    48050,
+    51750,
+    55450,
+    59150,
+    62850,
+    66550,
+    70250,
+    73950,
+    77650,
+    81350,
+    85050,
+    88750,
+    92450,
+    96150,
+    99850,
+    103550,
+    107250,
+    110950,
+    114650,
+    118350,
+    122050,
+    125750,
+    129450,
+    133150,
+    136850,
+    140550,
+    144250,
+    147950,
+    151650,
+    155350,
+    159050,
+    162750,
+    166450,
+    170150,
+    173850,
+    177550,
+    181250,
+    184950,
+    188650,
+    192350,
+    196050,
+    199750,
+    203450,
+    207150,
+    210850,
+    214550,
+    218250,
+    221950,
+    225650,
+    229350,
+    233050,
+    236750,
+    240450,
+    244150,
+    247850,
+    251550,
+    255250,
+    258950,
+    262650,
+    266350,
+    270050,
+    273750,
+    277450,
+    281150,
+    284850,
+    288550,
+    292250,
+    295950,
+    299650,
+    303350,
+    307050,
+    310750,
+    314450,
+    318150,
+    321850,
+    325550,
+    329250,
+    332950,
+    336650,
+    340350,
+    344050,
+    347750,
+    351450,
+    355150,
+    358850,
+    362550,
+    366250,
+    369950,
+    373650,
+    377350,
+    381050,
+    384750,
+    388450,
+    392150,
+    395850,
+    399550,
+    403250,
+    406950,
+    410650,
+    414350,
+    418050,
+    421750,
+    425450,
+    429150,
+    432850,
+    436550,
+    440250,
+    443950,
+    447650,
+    451350,
+    455050,
+    458750,
+    462450,
+    466150,
+    469850,
+    473550,
+    477250,
+    480950,
+    484650,
+    488350,
+    492050,
+    495750,
+    499450,
+    503150,
+    506850,
+    510550,
+    514250,
+    517950,
+    521650,
+    525350,
+    529050,
+    532750,
+    536450,
+    540150,
+    543850,
+    547550,
+    551250,
+    554950,
+    558650,
+    562350,
+    566050,
+    569750,
+    573450,
+    577150,
+    580850
+   ],
+   "ref": [
+    5000,
+    8700,
+    12400,
+    16100,
+    19800,
+    23500,
+    27200,
+    30900,
+    34600,
+    38300,
+    42000,
+    45700,
+    49400,
+    53100,
+    56800,
+    60500,
+    64200,
+    67900,
+    71600,
+    75300,
+    79000,
+    82700,
+    86400,
+    90100,
+    93800,
+    97500,
+    101200,
+    104900,
+    108600,
+    112300,
+    116000,
+    119700,
+    123400,
+    127100,
+    130800,
+    134500,
+    138200,
+    141900,
+    145600,
+    149300,
+    153000,
+    156700,
+    160400,
+    164100,
+    167800,
+    171500,
+    175200,
+    178900,
+    182600,
+    186300,
+    190000,
+    193700,
+    197400,
+    201100,
+    204800,
+    208500,
+    212200,
+    215900,
+    219600,
+    223300,
+    227000,
+    230700,
+    234400,
+    238100,
+    241800,
+    245500,
+    249200,
+    252900,
+    256600,
+    260300,
+    264000,
+    267700,
+    271400,
+    275100,
+    278800,
+    282500,
+    286200,
+    289900,
+    293600,
+    297300,
+    301000,
+    304700,
+    308400,
+    312100,
+    315800,
+    319500,
+    323200,
+    326900,
+    330600,
+    334300,
+    338000,
+    341700,
+    345400,
+    349100,
+    352800,
+    356500,
+    360200,
+    363900,
+    367600,
+    371300,
+    375000,
+    378700,
+    382400,
+    386100,
+    389800,
+    393500,
+    397200,
+    400900,
+    404600,
+    408300,
+    412000,
+    415700,
+    419400,
+    423100,
+    426800,
+    430500,
+    434200,
+    437900,
+    441600,
+    445300,
+    449000,
+    452700,
+    456400,
+    460100,
+    463800,
+    467500,
+    471200,
+    474900,
+    478600,
+    482300,
+    486000,
+    489700,
+    493400,
+    497100,
+    500800,
+    504500,
+    508200,
+    511900,
+    515600,
+    519300,
+    523000,
+    526700,
+    530400,
+    534100,
+    537800,
+    541500,
+    545200,
+    548900,
+    552600,
+    556300,
+    560000,
+    563700,
+    567400,
+    571100,
+    574800,
+    578500,
+    582200,
+    585900,
+    589600,
+    593300,
+    597000
+   ],
+   "ref_delay": 0,
+   "result": [
+    -13450,
+    1.0
+   ]
+  },
+  {
+   "track": [
+    5000,
+    8700,
+    12400,
+    16100,
+    19800,
+    23500,
+    27200,
+    30900,
+    34600,
+    38300,
+    42000,
+    45700,
+    49400,
+    53100,
+    56800,
+    60500,
+    64200,
+    67900,
+    71600,
+    75300,
+    79000,
+    82700,
+    86400,
+    90100,
+    93800,
+    97500,
+    101200,
+    104900,
+    108600,
+    112300,
+    116000,
+    119700,
+    123400,
+    127100,
+    130800,
+    134500,
+    138200,
+    141900,
+    145600,
+    149300,
+    153000,
+    156700,
+    160400,
+    164100,
+    167800,
+    171500,
+    175200,
+    178900,
+    182600,
+    186300,
+    190000,
+    193700,
+    197400,
+    201100,
+    204800,
+    208500,
+    212200,
+    215900,
+    219600,
+    223300,
+    227000,
+    230700,
+    234400,
+    238100,
+    241800,
+    245500,
+    249200,
+    252900,
+    256600,
+    260300,
+    264000,
+    267700,
+    271400,
+    275100,
+    278800,
+    282500,
+    286200,
+    289900,
+    293600,
+    297300,
+    301000,
+    304700,
+    308400,
+    312100,
+    315800,
+    319500,
+    323200,
+    326900,
+    330600,
+    334300,
+    338000,
+    341700,
+    345400,
+    349100,
+    352800,
+    356500,
+    360200,
+    363900,
+    367600,
+    371300,
+    375000,
+    378700,
+    382400,
+    386100,
+    389800,
+    393500,
+    397200,
+    400900,
+    404600,
+    408300,
+    412000,
+    415700,
+    419400,
+    423100,
+    426800,
+    430500,
+    434200,
+    437900,
+    441600,
+    445300,
+    449000,
+    452700,
+    456400,
+    460100,
+    463800,
+    467500,
+    471200,
+    474900,
+    478600,
+    482300,
+    486000,
+    489700,
+    493400,
+    497100,
+    500800,
+    504500,
+    508200,
+    511900,
+    515600,
+    519300,
+    523000,
+    526700,
+    530400,
+    534100,
+    537800,
+    541500,
+    545200,
+    548900,
+    552600,
+    556300,
+    560000,
+    563700,
+    567400,
+    571100,
+    574800,
+    578500,
+    582200,
+    585900,
+    589600,
+    593300,
+    597000
+   ],
+   "ref": [
+    38880,
+    41780,
+    44680,
+    47580,
+    50480,
+    53380,
+    56280,
+    59180,
+    62080,
+    64980,
+    67880,
+    70780,
+    73680,
+    76580,
+    79480,
+    82380,
+    85280,
+    88180,
+    91080,
+    93980,
+    96880,
+    99780,
+    102680,
+    105580,
+    108480,
+    111380,
+    114280,
+    117180,
+    120080,
+    122980,
+    125880,
+    128780,
+    131680,
+    134580,
+    137480,
+    140380,
+    143280,
+    146180,
+    149080,
+    151980,
+    154880,
+    157780,
+    160680,
+    163580,
+    166480,
+    169380,
+    172280,
+    175180,
+    178080,
+    180980,
+    183880,
+    186780,
+    189680,
+    192580,
+    195480,
+    198380,
+    201280,
+    204180,
+    207080,
+    209980,
+    212880,
+    215780,
+    218680,
+    221580,
+    224480,
+    227380,
+    230280,
+    233180,
+    236080,
+    238980,
+    241880,
+    244780,
+    247680,
+    250580,
+    253480,
+    256380,
+    259280,
+    262180,
+    265080,
+    267980,
+    270880,
+    273780,
+    276680,
+    279580,
+    282480,
+    285380,
+    288280,
+    291180,
+    294080,
+    296980,
+    299880,
+    302780,
+    305680,
+    308580,
+    311480,
+    314380,
+    317280,
+    320180,
+    323080,
+    325980,
+    328880,
+    331780,
+    334680,
+    337580,
+    340480,
+    343380,
+    346280,
+    349180,
+    352080,
+    354980,
+    357880
+   ],
+   "ref_delay": 500,
+   "result": [
+    -60000,
+    0.14906832298136646
+   ]
+  }
+ ],
+ "chapters": {
+  "kinds": [
+   [
+    "Opening",
+    "op"
+   ],
+   [
+    "OP",
+    "op"
+   ],
+   [
+    "op 2",
+    "op"
+   ],
+   [
+    "ED",
+    "ed"
+   ],
+   [
+    "Ending",
+    "ed"
+   ],
+   [
+    "Preview",
+    "ed"
+   ],
+   [
+    "予告",
+    "ed"
+   ],
+   [
+    "Intro",
+    "intro"
+   ],
+   [
+    "Avant",
+    "intro"
+   ],
+   [
+    "Part A",
+    ""
+   ],
+   [
+    "オープニング",
+    "op"
+   ],
+   [
+    "Opening Credits",
+    "op"
+   ],
+   [
+    "credits",
+    "ed"
+   ]
+  ],
+  "regions": [
+   [
+    0,
+    90000,
+    "Opening",
+    [],
+    [
+     0,
+     90000
+    ]
+   ],
+   [
+    0,
+    155000,
+    "Intro",
+    [
+     [
+      19000,
+      21000
+     ],
+     [
+      92000,
+      95000
+     ]
+    ],
+    [
+     96000,
+     155000
+    ]
+   ],
+   [
+    0,
+    100000,
+    "Intro",
+    [
+     [
+      19000,
+      80000
+     ]
+    ],
+    null
+   ],
+   [
+    155000,
+    700000,
+    "Part A",
+    [],
+    null
+   ]
+  ]
+ },
+ "match": {
+  "video": "Show/Season 1/[Group] Show - 05 [1080p].mkv",
+  "paths": [
+   "Show/Season 1/[Group] Show - 05 [1080p].ja.srt",
+   "Show/Season 1/[Group] Show - 05 [1080p].en.ass",
+   "Show/Season 1/Show 05.jpn.srt",
+   "Show/Subs/Show - 05.ass",
+   "Show/Season 1/Show 06.srt",
+   "Show/Season 1/[Group] Show - 05 [1080p].mkv",
+   "Show/notes.txt"
+  ],
+  "result": [
+   [
+    "Show/Season 1/[Group] Show - 05 [1080p].ja.srt",
+    "ja",
+    100
+   ],
+   [
+    "Show/Season 1/[Group] Show - 05 [1080p].en.ass",
+    "en",
+    100
+   ],
+   [
+    "Show/Season 1/Show 05.jpn.srt",
+    "ja",
+    60
+   ],
+   [
+    "Show/Subs/Show - 05.ass",
+    "",
+    50
+   ]
+  ]
+ }
+}
