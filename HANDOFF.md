@@ -49,6 +49,28 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
+## Phase 4 (away from home), first cut: awaiting the user's test with build #11's features
+
+- **Downloads** (`lib/app/downloads.dart`, `background_downloader` 9.6): iOS background URLSession, group
+  `episodes`, task id `ep_<torrent>_<file>`. Files go to `ApplicationSupport/downloads/<torrent>_<file>.<ext>`;
+  the folder is excluded from backup (`excludeFromBackup` on the `kagayaku/app` channel). The URL is the TorBox
+  permalink (it redirects to a fresh CDN link). `requiresWiFi` unless "Download on mobile data" is on. State
+  comes from the plugin's database at start (`FileDownloader().start()`). Completed records whose file is gone
+  are dropped.
+- **Subtitles prefetched at download time:** the torrent's subtitle files (TorboxClient now caches `download()`
+  on disk under `ApplicationSupport/torbox/files`). Otherwise, with the show's Jimaku entry, the best Jimaku file
+  is cached and saved as the episode's `sub`/`jimaku_url`, so the player loads it offline via
+  `_loadJimakuSaved`.
+- **Offline library:** `myList` saves the last response (`torbox/mylist.json`). Without a connection it returns
+  that and sets `offlineSince`; the library shows an "Offline" banner.
+- **Player:** plays the local file when downloaded (`_mediaUrl`); sentence clips cut from it, which is instant.
+  "Delete watched downloads" deletes on close within the last 2 min.
+- **Mobile data** (`downloads_ui.dart` `confirmStream`, checked before opening or switching episodes):
+  - offline + not downloaded → explain and refuse;
+  - cellular → follow the ask / allow / never rule, showing the file size and offering "Download on Wi-Fi".
+  - Settings are in library menu → Downloads (with the list, sizes and delete).
+- Not done yet from PLAN §5.1: magnet sharing (phase 6).
+
 ## Build #10 feedback (tested: cooler, Anki sending works, controls fine) and what followed
 
 - Toasts ("Queued for Anki", "Sent N cards") were SnackBars at the bottom, over the subtitle line. The player now
@@ -185,7 +207,7 @@ Measured: 5.5 s of audio in 30 ms; `eof-reached` fires at `end`; the header is f
 
 ## After the two issues: remaining phases (PLAN.md §7)
 
-- **4. Away from home:**
+- **4. Away from home:** first cut done (see above); the known-words Gist is also done.
   - Background download of an episode and its subtitles to the phone (`background_downloader`); downloaded
     episodes play, mine and clip locally, which is instant.
   - Offline mode; a mobile-data rule (ask/allow/never) with the file size shown.

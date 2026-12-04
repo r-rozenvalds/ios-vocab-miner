@@ -51,6 +51,20 @@ final class KagayakuBackground: NSObject, FlutterPlugin {
     case "endBackgroundTask":
       end()
       result(nil)
+    case "excludeFromBackup":
+      guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+        result(FlutterError(code: "args", message: "path missing", details: nil))
+        return
+      }
+      var url = URL(fileURLWithPath: path)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      do {
+        try url.setResourceValues(values)
+        result(nil)
+      } catch {
+        result(FlutterError(code: "io", message: error.localizedDescription, details: nil))
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

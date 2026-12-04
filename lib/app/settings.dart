@@ -62,6 +62,16 @@ class AppSettings {
   bool get highlightUnknown => (_data['highlight_unknown'] as bool?) ?? true;
   set highlightUnknown(bool v) => _set('highlight_unknown', v);
 
+  /// Streaming over mobile data: 'ask' (with the file size), 'allow' or 'never'.
+  String get streamOnCellular => (_data['stream_on_cellular'] as String?) ?? 'ask';
+  set streamOnCellular(String v) => _set('stream_on_cellular', v);
+  /// Downloads use mobile data too (otherwise they wait for Wi-Fi).
+  bool get downloadOnCellular => (_data['download_on_cellular'] as bool?) ?? false;
+  set downloadOnCellular(bool v) => _set('download_on_cellular', v);
+  /// Delete a downloaded episode once it's been watched to the end.
+  bool get deleteWatched => (_data['delete_watched'] as bool?) ?? false;
+  set deleteWatched(bool v) => _set('delete_watched', v);
+
   /// Words mined on the phone (dictionary forms), shown as "mined" until a snapshot includes them.
   List<String> get minedWords => ((_data['mined_words'] as List?) ?? const []).cast<String>();
   set minedWords(List<String> v) => _set('mined_words', v.length > 3000 ? v.sublist(v.length - 3000) : v);

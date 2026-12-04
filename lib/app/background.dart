@@ -19,6 +19,16 @@ class BackgroundTask {
     }
   }
 
+  /// Keeps a folder (and what's in it) out of the iCloud / computer backup.
+  static Future<void> excludeFromBackup(String path) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _ch.invokeMethod<void>('excludeFromBackup', {'path': path});
+    } catch (e) {
+      log('exclude from backup: $e');
+    }
+  }
+
   static Future<void> end() async {
     if (!Platform.isIOS) return;
     try {

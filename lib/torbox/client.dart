@@ -1,5 +1,6 @@
 // TorBox API client (https://api-docs.torbox.app). Works on every plan: only mylist + requestdl are used.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -34,18 +35,47 @@ class TorboxTorrent {
 }
 
 class TorboxClient {
-  TorboxClient(this.apiKey, {http.Client? client}) : _http = client ?? http.Client();
+  TorboxClient(this.apiKey, {http.Client? client, this.cacheDir}) : _http = client ?? http.Client();
   final String apiKey;
   final http.Client _http;
 
+  /// Keeps the last library list and the downloaded subtitle files, for offline use.
+  final Directory? cacheDir;
+
+  /// When the last [myList] came from the saved copy (no connection).
+  DateTime? offlineSince;
+
+  File? get _listCache => cacheDir == null ? null : File('${cacheDir!.path}/mylist.json');
+
   Future<List<TorboxTorrent>> myList({bool bypassCache = false}) async {
     final uri = Uri.parse('$_base/torrents/mylist?bypass_cache=$bypassCache');
-    final r = await _http.get(uri, headers: {'Authorization': 'Bearer $apiKey'});
+    final http.Response r;
+    try {
+      r = await _http.get(uri, headers: {'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 20));
+    } catch (e) {
+      // No connection: the saved list (downloaded episodes still play).
+      final f = _listCache;
+      if (f != null && await f.exists()) {
+        offlineSince = await f.lastModified();
+        return parseMyList(await f.readAsString());
+      }
+      rethrow;
+    }
     if (r.statusCode == 401 || r.statusCode == 403) throw TorboxException('TorBox rejected the API key (HTTP ${r.statusCode}).');
     if (r.statusCode != 200) {
       throw TorboxException('TorBox HTTP ${r.statusCode}: ${r.body.length > 300 ? r.body.substring(0, 300) : r.body}');
     }
-    return parseMyList(utf8.decode(r.bodyBytes));
+    final body = utf8.decode(r.bodyBytes);
+    final list = parseMyList(body);
+    offlineSince = null;
+    final f = _listCache;
+    if (f != null) {
+      try {
+        await f.parent.create(recursive: true);
+        await f.writeAsString(body);
+      } catch (_) {}
+    }
+    return list;
   }
 
   /// Permalink: every request redirects to a fresh CDN link, so it never expires mid-episode.
@@ -54,10 +84,18 @@ class TorboxClient {
       '$_base/torrents/requestdl?token=${Uri.encodeQueryComponent(apiKey)}'
       '&torrent_id=$torrentId&file_id=$fileId&redirect=true&append_name=true';
 
-  /// Downloads a (small) file, e.g. a subtitle file from the torrent.
+  /// Downloads a (small) file, e.g. a subtitle file from the torrent; kept on disk, so it works offline next time.
   Future<Uint8List> download(int torrentId, int fileId) async {
+    final cache = cacheDir == null ? null : File('${cacheDir!.path}/files/${torrentId}_$fileId');
+    if (cache != null && await cache.exists()) return cache.readAsBytes();
     final r = await _http.get(Uri.parse(permalink(torrentId, fileId)));
     if (r.statusCode != 200) throw TorboxException('Download failed: HTTP ${r.statusCode}');
+    if (cache != null) {
+      try {
+        await cache.parent.create(recursive: true);
+        await cache.writeAsBytes(r.bodyBytes, flush: true);
+      } catch (_) {}
+    }
     return r.bodyBytes;
   }
 

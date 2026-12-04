@@ -11,6 +11,7 @@ import '../spike/log.dart';
 import '../spike/media_server.dart';
 import '../torbox/client.dart';
 import 'dictionary_service.dart';
+import 'downloads.dart';
 import 'known_service.dart';
 import 'settings.dart';
 
@@ -23,6 +24,8 @@ class AppServices {
   late final CardQueue cards;
   late final SentenceClipper clipper;
   late final KnownWordsService known;
+  late final DownloadService downloads;
+  late final Directory supportDir;
   final voice = WordVoice();
 
   /// The dictionary opens in the background (the first launch unpacks it); null until ready.
@@ -33,7 +36,7 @@ class AppServices {
   TorboxClient? get torbox {
     final key = settings.torboxKey;
     if (key.isEmpty) return null;
-    if (_torbox?.apiKey != key) _torbox = TorboxClient(key);
+    if (_torbox?.apiKey != key) _torbox = TorboxClient(key, cacheDir: Directory('${supportDir.path}/torbox'));
     return _torbox;
   }
 
@@ -46,8 +49,15 @@ class AppServices {
       log('media server failed: $e');
     }
     final support = await getApplicationSupportDirectory();
+    s.supportDir = support;
     s.cards = CardQueue(Directory('${support.path}/cards'), s.mediaServer);
     await s.cards.load();
+    s.downloads = DownloadService(support, s.settings);
+    try {
+      await s.downloads.start().timeout(const Duration(seconds: 10));
+    } catch (e) {
+      log('downloads failed to start: $e');
+    }
     s.known = KnownWordsService(support, s.settings);
     await s.known.load();
     s.clipper = SentenceClipper(Directory('${(await getTemporaryDirectory()).path}/clips'));

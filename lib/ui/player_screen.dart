@@ -23,6 +23,7 @@ import '../spike/log.dart';
 import '../subs/jimaku.dart';
 import '../torbox/client.dart';
 import 'anki_queue.dart';
+import 'downloads_ui.dart';
 import 'jimaku_sheet.dart';
 import 'lookup_panel.dart';
 import 'subtitle_view.dart';
@@ -113,6 +114,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   final Set<String> _tokenQueue = {};
   bool _tokenizing = false;
   String _shownText = '';
+  String _mediaUrl = ''; // the local file of a downloaded episode, else the TorBox permalink
   int _hwdecRetries = 0;
   Timer? _hwdecTimer;
 
@@ -192,8 +194,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     await _native.setProperty('demuxer-cache-dir', (await getTemporaryDirectory()).path);
     if (_embeddedDelay != 0) await _native.setProperty('sub-delay', '${_embeddedDelay / 1000}');
     if (!mounted) return;
-    log('player: opening ${widget.episode.file.name}');
-    await _player.open(Media(client.permalink(widget.episode.torrent.id, widget.episode.file.id)));
+    final local = _services.downloads.localPath(widget.episode);
+    _mediaUrl = local ?? client.permalink(widget.episode.torrent.id, widget.episode.file.id);
+    log('player: opening ${widget.episode.file.name}${local != null ? ' (downloaded)' : ''}');
+    await _player.open(Media(_mediaUrl));
     // mpv would otherwise pick the default-flagged track, often English, and we'd show it as "Japanese".
     await _player.setSubtitleTrack(SubtitleTrack.no());
     try {
@@ -247,10 +251,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
 
   // ------------------------------------------------------------------ episodes
 
-  void _goToEpisode(Episode? e, int index) {
+  Future<void> _goToEpisode(Episode? e, int index) async {
     if (e == null) return;
     _player.pause();
     _saveState();
+    if (!await confirmStream(context, e) || !mounted) return;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
@@ -489,6 +494,14 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   @override
   void dispose() {
     _saveState();
+    // Watched to the end: free the space if the user wants that.
+    if (_services.settings.deleteWatched &&
+        _dur > Duration.zero &&
+        _dur - _pos < const Duration(seconds: 120) &&
+        _services.downloads.localPath(widget.episode) != null) {
+      log('player: deleting the watched download ${widget.episode.file.name}');
+      _services.downloads.cancel(widget.episode);
+    }
     _saveTimer?.cancel();
     _hideTimer?.cancel();
     _hwdecTimer?.cancel();
@@ -711,10 +724,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
         'word-audio': s.voice
             .speak(r.entry.reading.isNotEmpty ? r.entry.reading : r.entry.expression)
             .then((w) => (w, 'wav')),
-      if (client != null && start != null && end != null)
+      if (client != null && _mediaUrl.isNotEmpty && start != null && end != null)
         'sentence-audio': s.clipper
             .clip(
-              client.permalink(widget.episode.torrent.id, widget.episode.file.id),
+              _mediaUrl, // a downloaded episode clips from the local file: instant
               startMs: start > 150 ? start - 150 : 0,
               endMs: end + 250,
               audioTrack: _player.state.track.audio.id,

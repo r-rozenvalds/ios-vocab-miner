@@ -8,6 +8,7 @@ import '../spike/log.dart';
 import '../spike/spike_ui.dart';
 import '../torbox/client.dart';
 import 'anki_queue.dart';
+import 'downloads_ui.dart';
 import 'player_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -83,9 +84,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
               if (v == 'key') _editKey();
               if (v == 'anki') editAnkiSettings(context);
               if (v == 'known') editKnownWords(context);
+              if (v == 'downloads') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DownloadsScreen()));
               if (v == 'diag') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen()));
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'downloads', child: Text('Downloads')),
               PopupMenuItem(value: 'key', child: Text('TorBox API key')),
               PopupMenuItem(value: 'anki', child: Text('Anki deck and note type')),
               PopupMenuItem(value: 'known', child: Text('Known words')),
@@ -97,6 +100,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       body: Column(children: [
         const _DictionaryBanner(),
         if (_loading) const LinearProgressIndicator(),
+        if (_services.torbox?.offlineSince case final since? when _shows != null)
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.tertiaryContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text('Offline · library saved ${_ago(since)}. Downloaded episodes play; pull to retry.'),
+          ),
         Expanded(
           child: !hasKey
               ? _Empty(
@@ -180,18 +190,29 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
               final progress = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : 0.0;
               final jaSubs = e.japaneseCandidates.isNotEmpty;
               return ListTile(
-                title: Text(e.title),
+                title: Row(children: [
+                  Text(e.title),
+                  if (jaSubs)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles, size: 18)),
+                    ),
+                ]),
                 subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${e.file.name} · ${fmtSize(e.file.size)}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  DownloadStatusLine(episode: e),
                   if (progress > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: LinearProgressIndicator(value: progress, minHeight: 3),
                     ),
                 ]),
-                trailing: jaSubs ? const Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles)) : null,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title, episodes: eps, index: i))),
+                trailing: DownloadButton(episode: e),
+                onTap: () async {
+                  if (!await confirmStream(context, e) || !context.mounted) return;
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title, episodes: eps, index: i)));
+                },
               );
             },
           ),
@@ -299,4 +320,11 @@ Future<void> editKnownWords(BuildContext context) async {
     ),
   );
   s.settings.highlightUnknown = highlight;
+}
+
+String _ago(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 60) return '${d.inMinutes.clamp(1, 59)} min ago';
+  if (d.inHours < 48) return '${d.inHours} h ago';
+  return '${d.inDays} days ago';
 }
