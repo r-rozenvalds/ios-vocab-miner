@@ -9,6 +9,8 @@ import '../spike/spike_ui.dart';
 import '../torbox/client.dart';
 import 'anki_queue.dart';
 import 'downloads_ui.dart';
+import 'history_screen.dart';
+import 'home_view.dart';
 import 'player_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -26,7 +28,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    playerClosed.addListener(_refresh); // re-sort by last played, update "Continue watching"
     if (_services.torbox != null) _load();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    playerClosed.removeListener(_refresh);
+    super.dispose();
   }
 
   Future<void> _load({bool bypass = false}) async {
@@ -37,6 +50,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final torrents = await client.myList(bypassCache: bypass);
       final shows = buildLibrary(torrents);
       log('library: ${torrents.length} torrents, ${shows.length} with video');
+      _services.shows.value = shows;
       if (mounted) setState(() => _shows = shows);
     } catch (e) {
       log('library error: $e');
@@ -84,10 +98,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
               if (v == 'key') _editKey();
               if (v == 'anki') editAnkiSettings(context);
               if (v == 'known') editKnownWords(context);
+              if (v == 'history') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
               if (v == 'downloads') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DownloadsScreen()));
               if (v == 'diag') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen()));
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'history', child: Text('Mining history')),
               PopupMenuItem(value: 'downloads', child: Text('Downloads')),
               PopupMenuItem(value: 'key', child: Text('TorBox API key')),
               PopupMenuItem(value: 'anki', child: Text('Anki deck and note type')),
@@ -124,24 +140,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ? const SizedBox.shrink()
                       : _shows!.isEmpty
                           ? const _Empty(icon: Icons.movie_outlined, text: 'No finished torrents with video yet.')
-                          : RefreshIndicator(
+                          : HomeView(
+                              shows: sortByLastPlayed(_shows!, _services.settings),
                               onRefresh: () => _load(bypass: true),
-                              child: ListView.builder(
-                                itemCount: _shows!.length,
-                                itemBuilder: (context, i) {
-                                  final s = _shows![i];
-                                  return ListTile(
-                                    leading: const Icon(Icons.live_tv),
-                                    title: Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                    subtitle: Text('${s.episodes.length} episode${s.episodes.length == 1 ? '' : 's'} · '
-                                        '${fmtSize(s.torrent.size)}'),
-                                    trailing: const Icon(Icons.chevron_right),
-                                    onTap: () => Navigator.of(context)
-                                        .push(MaterialPageRoute(builder: (_) => EpisodesScreen(show: s)))
-                                        .then((_) => setState(() {})),
-                                  );
-                                },
-                              ),
+                              onOpenShow: (s) => Navigator.of(context)
+                                  .push(MaterialPageRoute(builder: (_) => EpisodesScreen(show: s)))
+                                  .then((_) => _refresh()),
                             ),
         ),
       ]),
@@ -189,7 +193,25 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
               final pos = (st['pos'] as int?) ?? 0, dur = (st['dur'] as int?) ?? 0;
               final progress = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : 0.0;
               final jaSubs = e.japaneseCandidates.isNotEmpty;
+              final cov = st['cov'] as Map?;
+              final thumb = AppServices.instance.art.thumb(e);
               return ListTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 96,
+                    height: 54,
+                    child: thumb != null
+                        ? Image.file(thumb, fit: BoxFit.cover, cacheWidth: 240)
+                        : ColoredBox(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child: Center(
+                              child: Text(e.number != null ? '${e.number}' : '▶',
+                                  style: Theme.of(context).textTheme.titleMedium),
+                            ),
+                          ),
+                  ),
+                ),
                 title: Row(children: [
                   Text(e.title),
                   if (jaSubs)
@@ -200,6 +222,9 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                 ]),
                 subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${e.file.name} · ${fmtSize(e.file.size)}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (cov != null)
+                    Text('Known ${cov['pct']}% · ${cov['unknown']} unknown words · ${cov['i1']} i+1 lines',
+                        style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                   DownloadStatusLine(episode: e),
                   if (progress > 0)
                     Padding(

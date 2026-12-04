@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../anki/card_queue.dart';
 import '../anki/media.dart';
+import '../app/analysis.dart';
 import '../app/library.dart';
 import '../app/services.dart';
 import '../app/settings.dart';
@@ -27,6 +28,7 @@ import 'downloads_ui.dart';
 import 'jimaku_sheet.dart';
 import 'lookup_panel.dart';
 import 'subtitle_view.dart';
+import 'transcript_panel.dart';
 
 /// Where the Japanese line comes from: a whole subtitle file (from the torrent or Jimaku: line navigation, later
 /// the transcript), an embedded track decoded by mpv (current line only), or nothing.
@@ -64,8 +66,16 @@ final playerClosed = ValueNotifier<int>(0);
 int _openPlayers = 0;
 
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.episode, this.showTitle = '', this.episodes = const [], this.index = -1});
+  const PlayerScreen({
+    super.key,
+    required this.episode,
+    this.showTitle = '',
+    this.episodes = const [],
+    this.index = -1,
+    this.startMs,
+  });
   final Episode episode;
+  final int? startMs; // open at this moment (from the mining history) instead of the saved position
   final String showTitle;
   final List<Episode> episodes; // the show's episodes, for previous/next
   final int index; // of [episode] in [episodes]
@@ -118,6 +128,15 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   int _hwdecRetries = 0;
   bool _wasBackground = false;
   Timer? _hwdecTimer;
+  Timer? _thumbTimer, _firstThumb;
+
+  // Phase 5: analysis (coverage, i+1), transcript, OP/ED skip.
+  TrackAnalysis? _analysis;
+  String? _analyzedKey;
+  bool _transcript = false;
+  List<(int, int)> _chapterSongs = []; // from OP/ED chapters, video ms
+  List<(int, int)>? _lineSongs; // from lyric lines, when there are no such chapters
+  String? _lineSongsKey;
 
   Episode? get _prevEp => widget.index > 0 ? widget.episodes[widget.index - 1] : null;
   Episode? get _nextEp =>
@@ -131,7 +150,27 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   String get _visibleState {
     final src = _source;
     final line = src is TrackSub ? (src.track.lineAt(_pos.inMilliseconds)?.index ?? -1) : -1;
-    return '$line|${_controls ? _pos.inSeconds : -1}|$_nearEnd';
+    return '$line|${_controls ? _pos.inSeconds : -1}|$_nearEnd|${_songNow?.$1}';
+  }
+
+  List<(int, int)> get _songRegions {
+    if (_chapterSongs.isNotEmpty) return _chapterSongs;
+    final src = _source;
+    if (src is! TrackSub) return const [];
+    if (_lineSongsKey != src.key) {
+      _lineSongsKey = src.key;
+      _lineSongs = songRunsFromLines(src.track);
+    }
+    return _lineSongs ?? const [];
+  }
+
+  /// The OP/ED being played now (not in its last 2 s), if any.
+  (int, int)? get _songNow {
+    final ms = _pos.inMilliseconds;
+    for (final r in _songRegions) {
+      if (ms >= r.$1 && ms < r.$2 - 2000) return r;
+    }
+    return null;
   }
 
   @override
@@ -140,6 +179,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _openPlayers++;
     WidgetsBinding.instance.addObserver(this);
     _services.known.addListener(_onKnownChanged);
+    _services.dictionary.addListener(_onDictionary);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _subs.addAll([
@@ -182,6 +222,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _open();
     _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _saveState());
     _scheduleHide();
+    // A frame for the library ("Continue watching"): soon after opening, then every 90 s of playback.
+    _firstThumb = Timer(const Duration(seconds: 25), _captureThumb);
+    _thumbTimer = Timer.periodic(const Duration(seconds: 90), (_) {
+      if (_playing) _captureThumb();
+    });
   }
 
   Future<void> _open() async {
@@ -208,8 +253,85 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       log('subs: $e');
     }
     if (mounted) setState(() => _subStatus = '');
+    await _loadChapters();
     _hwdecTimer?.cancel();
     _hwdecTimer = Timer(const Duration(seconds: 5), () => _checkHwdec('opened'));
+  }
+
+  // ------------------------------------------------------------------ OP/ED, frames, analysis
+
+  Future<void> _loadChapters() async {
+    if (!mounted) return;
+    try {
+      final n = int.tryParse(await _native.getProperty('chapter-list/count')) ?? 0;
+      final starts = <(int, String)>[];
+      for (var i = 0; i < n; i++) {
+        final t = double.tryParse(await _native.getProperty('chapter-list/$i/time')) ?? 0;
+        starts.add(((t * 1000).round(), await _native.getProperty('chapter-list/$i/title')));
+      }
+      final src = _source;
+      final spans = src is TrackSub
+          ? [for (final l in src.track.lines) (src.track.videoStart(l), src.track.videoEnd(l))]
+          : <(int, int)>[];
+      final out = <(int, int)>[];
+      for (var i = 0; i < starts.length; i++) {
+        final end = i + 1 < starts.length ? starts[i + 1].$1 : _dur.inMilliseconds;
+        final r = songRegion(Chapter(starts[i].$1, end, starts[i].$2), spans);
+        if (r != null && r.$2 > r.$1) out.add(r);
+      }
+      if (n > 0) log('player: $n chapters, ${out.length} OP/ED');
+      if (mounted) setState(() => _chapterSongs = out);
+    } catch (e) {
+      log('player: chapters: $e');
+    }
+  }
+
+  void _skipSong() {
+    final r = _songNow;
+    if (r == null) return;
+    _player.seek(Duration(milliseconds: r.$2));
+    _toast('Skipped ${_fmt(Duration(milliseconds: r.$2 - _pos.inMilliseconds))}');
+  }
+
+  Future<void> _captureThumb() async {
+    if (!mounted || _dur == Duration.zero || _buffering) return;
+    try {
+      final b = await _player.screenshot(format: 'image/jpeg');
+      if (b == null) return;
+      await _services.art.saveThumb(widget.episode, await scaleScreenshot(b, width: 480, quality: 75));
+    } catch (e) {
+      log('player: frame for the library: $e');
+    }
+  }
+
+  /// Coverage and i+1 for the shown subtitle file, on a background isolate; also fills the colouring cache.
+  Future<void> _analyze(TrackSub t) async {
+    final dict = _services.dictionary.value;
+    if (dict == null || _analyzedKey == t.key) return;
+    _analyzedKey = t.key;
+    final sw = Stopwatch()..start();
+    try {
+      final a = await analyzeTrack(
+          dbPath: dict.db.path, rulesJson: dict.rulesJson, track: t.track, known: _services.known.words);
+      if (!mounted || _analyzedKey != t.key) return;
+      _tokens.addAll(a.tokens);
+      final st = _services.settings.episode(_key);
+      st['cov'] = a.summary();
+      _services.settings.setEpisode(_key, st);
+      log('analysis: ${t.track.lines.length} lines in ${sw.elapsedMilliseconds} ms: ${a.coverage.summary()}');
+      setState(() => _analysis = a);
+    } catch (e) {
+      log('analysis failed: $e');
+      _analyzedKey = null;
+    }
+  }
+
+  void _tapTranscriptLine(SubLine l) {
+    final s = _source;
+    if (s is! TrackSub) return;
+    _player.seek(Duration(milliseconds: s.track.videoStart(l)));
+    _player.pause();
+    setState(() => _pos = Duration(milliseconds: s.track.videoStart(l)));
   }
 
   // ------------------------------------------------------------------ hardware decoding
@@ -468,11 +590,17 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       _userChose = true;
       _saveState();
     }
+    if (s is TrackSub) _analyze(s);
   }
 
   void _maybeResume() {
     if (_resumed || _dur == Duration.zero) return;
     _resumed = true;
+    if (widget.startMs case final start?) {
+      _player.seek(Duration(milliseconds: start > 1500 ? start - 1500 : 0));
+      _toast('Jumped to ${_fmt(Duration(milliseconds: start))}');
+      return;
+    }
     final pos = (_services.settings.episode(_key)['pos'] as int?) ?? 0;
     if (pos > 10000 && pos < _dur.inMilliseconds - 60000) {
       _player.seek(Duration(milliseconds: pos));
@@ -485,6 +613,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     final st = _services.settings.episode(_key);
     st['pos'] = _pos.inMilliseconds;
     st['dur'] = _dur.inMilliseconds;
+    st['played'] = DateTime.now().millisecondsSinceEpoch; // "last played", for the library order
     if (_userChose) st['sub'] = _source.key;
     st['emb_delay'] = _embeddedDelay;
     _tracks.forEach((k, t) => st['delay:$k'] = t.track.delay);
@@ -511,7 +640,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _hideTimer?.cancel();
     _hwdecTimer?.cancel();
     _toastTimer?.cancel();
+    _thumbTimer?.cancel();
+    _firstThumb?.cancel();
     _services.known.removeListener(_onKnownChanged);
+    _services.dictionary.removeListener(_onDictionary);
     WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
       s.cancel();
@@ -579,17 +711,23 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
 
   // ------------------------------------------------------------------ unknown-word colours
 
+  /// The dictionary finished unpacking after the subtitles loaded: analyse now.
+  void _onDictionary() {
+    final s = _source;
+    if (mounted && s is TrackSub) _analyze(s);
+  }
+
   void _onKnownChanged() {
     if (mounted) setState(() {});
   }
 
   /// Marks for [text] once it's tokenized (queued otherwise: the line shows uncoloured for a moment).
-  List<WordMark> _marksFor(String text) {
+  List<WordMark> _marksFor(String text, {bool queue = true}) {
     final known = _services.known;
     if (text.isEmpty || !_services.settings.highlightUnknown) return const [];
     final toks = _tokens[text];
     if (toks == null) {
-      _queueTokenize(text);
+      if (queue) _queueTokenize(text);
       return const [];
     }
     final out = <WordMark>[];
@@ -750,6 +888,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
         deck: s.settings.ankiDeck,
         noteType: s.settings.ankiNoteType,
         tags: ['kagayaku', if (title.isNotEmpty) tagify(title)],
+        torrentId: widget.episode.torrent.id,
+        fileId: widget.episode.file.id,
+        timestampMs: _lookupStartMs ?? _pos.inMilliseconds,
+        show: title,
+        episodeTitle: widget.episode.title,
       ),
       jobs,
     );
@@ -872,6 +1015,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     final subSize = _services.settings.subtitleSize;
     final chrome = _controls && _results == null;
     final next = _nextEp;
+    final src = _source;
+    final showTranscript = _transcript && _results == null && src is TrackSub;
+    final sidePanel = _results != null || showTranscript;
+    final song = _songNow;
     _shownText = text;
     final marks = _marksFor(text);
     return Scaffold(
@@ -906,16 +1053,45 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
             ),
           ),
         if (chrome) ..._chrome(),
-        if (_nearEnd && next != null && _results == null)
+        if (!sidePanel && (song != null || (_nearEnd && next != null)))
           Positioned(
             top: chrome ? 64 : 16,
             right: 16,
             child: SafeArea(
               left: false,
-              child: FilledButton.tonalIcon(
-                icon: const Icon(Icons.skip_next),
-                label: Text('Next: ${next.title}'),
-                onPressed: () => _goToEpisode(next, widget.index + 1),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                if (song != null)
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.fast_forward),
+                    label: Text(song.$1 < _dur.inMilliseconds / 2 ? 'Skip opening' : 'Skip ending'),
+                    onPressed: _skipSong,
+                  ),
+                if (song != null && _nearEnd && next != null) const SizedBox(height: 8),
+                if (_nearEnd && next != null)
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.skip_next),
+                    label: Text('Next: ${next.title}'),
+                    onPressed: () => _goToEpisode(next, widget.index + 1),
+                  ),
+              ]),
+            ),
+          ),
+        if (showTranscript)
+          Positioned(
+            top: 12,
+            bottom: 12,
+            right: 12,
+            width: panelWidth,
+            child: SafeArea(
+              left: false,
+              child: TranscriptPanel(
+                track: src.track,
+                currentIndex: src.track.lineAt(_pos.inMilliseconds)?.index ?? -1,
+                marksFor: (t) => _marksFor(t, queue: false),
+                unknownByLine: _analysis?.unknownByLine,
+                summary: _analysis?.coverage.summary() ?? '',
+                onTapLine: _tapTranscriptLine,
+                onClose: () => setState(() => _transcript = false),
               ),
             ),
           ),
@@ -923,7 +1099,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
         // of the lookup panel when it's open.
         Positioned(
           left: 24,
-          right: _results != null ? panelWidth + 24 : 24,
+          right: sidePanel ? panelWidth + 24 : 24,
           bottom: chrome ? 64 : 20,
           child: Center(
             child: SubtitleView(
@@ -940,7 +1116,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
           Positioned(
             top: chrome ? 64 : 12,
             left: 0,
-            right: _results != null ? panelWidth + 24 : 0,
+            right: sidePanel ? panelWidth + 24 : 0,
             child: IgnorePointer(
               child: Center(
                 child: Container(
@@ -1013,7 +1189,13 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
           child: SafeArea(
             bottom: false,
             child: Row(children: [
-              IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () async {
+                  await _captureThumb().timeout(const Duration(seconds: 1), onTimeout: () {});
+                  if (mounted) Navigator.pop(context);
+                },
+              ),
               if (hasEpisodes) ...[
                 IconButton(
                   tooltip: 'Previous episode',
@@ -1032,6 +1214,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
               delayButton(-1),
               Text('${delay >= 0 ? '+' : ''}${(delay / 1000).toStringAsFixed(1)}s', style: const TextStyle(color: Colors.white70)),
               delayButton(1),
+              IconButton(
+                tooltip: 'Transcript',
+                icon: Icon(_transcript ? Icons.view_list : Icons.view_list_outlined),
+                onPressed: s is TrackSub ? () => setState(() => _transcript = !_transcript) : null,
+              ),
               IconButton(tooltip: 'Subtitles', icon: const Icon(Icons.subtitles), onPressed: _chooseSubtitles),
               IconButton(tooltip: 'Audio', icon: const Icon(Icons.audiotrack), onPressed: _chooseAudio),
               AnkiQueueButton(beforeSend: () => _player.pause(), onMessage: _toast),

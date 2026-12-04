@@ -49,6 +49,32 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
+## Phase 5 (study features) + new home screen: awaiting the user's test
+
+- **Analysis** (`lib/app/analysis.dart`, `analyzeTrack`): on `Isolate.run` with its own read-only DictionaryDB +
+  Translator (`DictionaryService.rulesJson`). It tokenizes every line of the shown subtitle file and runs
+  `computeCoverage`, giving unknown words per line (i+1 = exactly 1, -1 = song line) and the episode coverage. It
+  also fills the player's colouring cache. The summary goes to the episode state as `cov`
+  `{pct, unknown, i1, words}`, and the episode list shows it. It runs on each TrackSub select, and again when the
+  dictionary finishes unpacking. The log line is `analysis: N lines in X ms: …`.
+- **Transcript** (`lib/ui/transcript_panel.dart`): the top-bar list button (file subtitles only) opens a right
+  panel. The current line follows playback, unless the user scrolled within 5 s. It has "i+1 only" and line
+  colours. A tap seeks to the line and pauses; then the user taps words in the subtitle as usual.
+- **OP/ED skip:** mpv chapters (`chapter-list/N/title|time`) → `songRegion` (ported). Without OP/ED chapters,
+  runs of ♪ lines (gaps < 15 s, ≥ 45 s; `songRunsFromLines`) are used. A "Skip opening/ending" button appears
+  top-right while inside one.
+- **Mining history** (`lib/ui/history_screen.dart`, library menu): QueuedCard now stores torrent/file/ts/show/
+  episode, and the queue keeps 1000 sent cards. A tap opens the episode at the mined moment
+  (`PlayerScreen.startMs`); `AppServices.shows` holds the last library.
+- **Home** (`lib/ui/home_view.dart`):
+  - "Continue watching" shows the last-opened episode per show (or "Up next" if it was finished), with the frame
+    where you stopped. The player saves frames to `thumbs/` (25 s after opening, every 90 s of playback, and on
+    back).
+  - A poster grid with AniList covers (`lib/app/library_art.dart`): a GraphQL search by show title, one request
+    at a time, cached in `covers/`; misses are remembered in `cover_tried`.
+  - Order: by the new episode-state field `played` (written by the player's `_saveState`), then TorBox order.
+  - Episode rows show the frame and the coverage line.
+
 ## Phase 4 (away from home): tested OK on build #12 (2026-12-04)
 
 Downloads (1–1.25 GB in ~1.5 min, survived an app restart), local playback, Jimaku subtitles prefetched, 588 ms
@@ -218,7 +244,7 @@ Measured: 5.5 s of audio in 30 ms; `eof-reached` fires at `end`; the header is f
   - Offline mode; a mobile-data rule (ask/allow/never) with the file size shown.
   - A known-words Gist: the desktop publishes it, the phone reads it (`lib/core/known.dart` already ports the
     logic).
-- **5. Study features:** known/new word underlines; i+1 sentences; coverage per episode; mining from a
+- **5. Study features:** first cut done (see above). known/new word underlines; i+1 sentences; coverage per episode; mining from a
   transcript list; history; OP/ED skip (`songRegion` / chapters are ported).
 - **6. Polish:** magnet sharing to TorBox (`createtorrent`), a settings screen (subtitle size, pause on lookup,
   voice choice via the `voices` channel method), log viewer cleanup.

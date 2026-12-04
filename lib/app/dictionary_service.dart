@@ -15,8 +15,9 @@ const _versionAsset = 'assets/dictionary/dictionary.version';
 const _rulesAsset = 'assets/dictionary/ja_transforms.json';
 
 class DictionaryService {
-  DictionaryService._(this.db, this.translator, this.version);
+  DictionaryService._(this.db, this.translator, this.version, this.rulesJson);
   final DictionaryDB db;
+  final String rulesJson; // deinflection rules, to build a translator on another isolate
   final Translator translator;
   final String version;
 
@@ -48,7 +49,7 @@ class DictionaryService {
 
   static DictionaryService openAt(String dbPath, String rulesJson, {String version = ''}) {
     final db = DictionaryDB(dbPath);
-    return DictionaryService._(db, Translator(db, Deinflector.fromJson(rulesJson)), version);
+    return DictionaryService._(db, Translator(db, Deinflector.fromJson(rulesJson)), version, rulesJson);
   }
 }
 

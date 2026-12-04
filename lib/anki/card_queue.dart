@@ -34,6 +34,11 @@ class QueuedCard {
     this.status = CardStatus.preparing,
     this.error = '',
     int? created,
+    this.torrentId,
+    this.fileId,
+    this.timestampMs,
+    this.show = '',
+    this.episodeTitle = '',
   })  : media = media ?? {},
         pending = pending ?? {},
         created = created ?? DateTime.now().millisecondsSinceEpoch;
@@ -48,10 +53,17 @@ class QueuedCard {
   CardStatus status;
   String error;
   final int created;
+  // Where it was mined, for the history (jump back to the moment).
+  final int? torrentId, fileId, timestampMs;
+  final String show, episodeTitle;
 
   Map<String, dynamic> toJson() => {
         'id': id, 'word': word, 'sentence': sentence, 'fields': fields, 'deck': deck, 'type': noteType, //
         'tags': tags, 'media': media, 'status': status.name, 'error': error, 'created': created,
+        if (torrentId != null) 'torrent': torrentId,
+        if (fileId != null) 'file': fileId,
+        if (timestampMs != null) 'ts': timestampMs,
+        'show': show, 'episode': episodeTitle,
       };
 
   factory QueuedCard.fromJson(Map<String, dynamic> j) => QueuedCard(
@@ -66,6 +78,11 @@ class QueuedCard {
         status: CardStatus.values.byName(j['status'] as String),
         error: (j['error'] ?? '') as String,
         created: j['created'] as int?,
+        torrentId: j['torrent'] as int?,
+        fileId: j['file'] as int?,
+        timestampMs: j['ts'] as int?,
+        show: (j['show'] ?? '') as String,
+        episodeTitle: (j['episode'] ?? '') as String,
       );
 
   /// The addnote URL, with media tokens replaced by [url] for media that exists and removed for media that doesn't.
@@ -131,10 +148,10 @@ class CardQueue extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _save() => _saving = _saving.then((_) => _write()).catchError((Object e) => log('card queue: save failed: $e'));
 
   Future<void> _write() async {
-    // Keep sent cards for a while (history), at most 100.
+    // Keep sent cards for the mining history, at most 1000 (no media, so they're small).
     final sent = cards.where((c) => c.status == CardStatus.sent).toList();
-    if (sent.length > 100) {
-      for (final c in sent.take(sent.length - 100)) {
+    if (sent.length > 1000) {
+      for (final c in sent.take(sent.length - 1000)) {
         cards.remove(c);
       }
     }

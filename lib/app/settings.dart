@@ -76,6 +76,10 @@ class AppSettings {
   List<String> get minedWords => ((_data['mined_words'] as List?) ?? const []).cast<String>();
   set minedWords(List<String> v) => _set('mined_words', v.length > 3000 ? v.sublist(v.length - 3000) : v);
 
+  /// Small app state that doesn't need its own accessor (e.g. which covers were looked up).
+  Object? raw(String key) => _data[key];
+  void setRaw(String key, Object value) => _set(key, value);
+
   /// Per-episode state, keyed by [episodeKey]: position (ms), subtitle delay (ms), chosen subtitle source.
   Map<String, dynamic> episode(String key) =>
       Map<String, dynamic>.from(((_data['episodes'] as Map?) ?? const {})[key] as Map? ?? const {});

@@ -12,6 +12,8 @@ import '../spike/media_server.dart';
 import '../torbox/client.dart';
 import 'dictionary_service.dart';
 import 'downloads.dart';
+import 'library.dart';
+import 'library_art.dart';
 import 'known_service.dart';
 import 'settings.dart';
 
@@ -26,6 +28,10 @@ class AppServices {
   late final KnownWordsService known;
   late final DownloadService downloads;
   late final Directory supportDir;
+  late final LibraryArt art;
+
+  /// The library as last loaded (for the history to find an episode again).
+  final shows = ValueNotifier<List<Show>?>(null);
   final voice = WordVoice();
 
   /// The dictionary opens in the background (the first launch unpacks it); null until ready.
@@ -58,6 +64,7 @@ class AppServices {
     } catch (e) {
       log('downloads failed to start: $e');
     }
+    s.art = LibraryArt(support, s.settings);
     s.known = KnownWordsService(support, s.settings);
     await s.known.load();
     s.clipper = SentenceClipper(Directory('${(await getTemporaryDirectory()).path}/clips'));
