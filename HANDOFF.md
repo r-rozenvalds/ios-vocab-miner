@@ -49,7 +49,12 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
-## Phase 4 (away from home), first cut: awaiting the user's test with build #11's features
+## Phase 4 (away from home): tested OK on build #12 (2026-12-04)
+
+Downloads (1–1.25 GB in ~1.5 min, survived an app restart), local playback, Jimaku subtitles prefetched, 588 ms
+local clips, known-words colours, Anki sending: all confirmed. The airplane-mode / offline-banner path hasn't
+been exercised yet. After build #12, the hwdec restart only runs after a real background trip (`paused`), not
+after Control Center (`inactive`).
 
 - **Downloads** (`lib/app/downloads.dart`, `background_downloader` 9.6): iOS background URLSession, group
   `episodes`, task id `ep_<torrent>_<file>`. Files go to `ApplicationSupport/downloads/<torrent>_<file>.<ext>`;

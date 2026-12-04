@@ -116,6 +116,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   String _shownText = '';
   String _mediaUrl = ''; // the local file of a downloaded episode, else the TorBox permalink
   int _hwdecRetries = 0;
+  bool _wasBackground = false;
   Timer? _hwdecTimer;
 
   Episode? get _prevEp => widget.index > 0 ? widget.episodes[widget.index - 1] : null;
@@ -242,7 +243,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // iOS invalidates VideoToolbox sessions in the background; the next frame would fail and mpv would decode in
     // software from then on. Start a fresh hardware decoder on the way back instead.
-    if (state == AppLifecycleState.resumed && _dur > Duration.zero) {
+    // Only after a real trip to the background (paused): Control Center or a notification only makes the app
+    // "inactive", and the decoder survives that.
+    if (state == AppLifecycleState.paused) _wasBackground = true;
+    if (state == AppLifecycleState.resumed && _wasBackground && _dur > Duration.zero) {
+      _wasBackground = false;
       _resetHwdec().catchError((Object e) => log('player: hwdec reset: $e'));
       _hwdecTimer?.cancel();
       _hwdecTimer = Timer(const Duration(seconds: 5), () => _checkHwdec('after resume'));
