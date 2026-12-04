@@ -13,7 +13,28 @@ Read this first, then PLAN.md (the full design) and SPIKES.md (what was measured
 | 3 Anki mining | Done, tested (CI #8): card looks right; TTS word audio and the sentence clip both work |
 | 4–6 | Not started (see the end of this file) |
 
-User feedback on build #8 (iPhone, iOS 27.2) gives two issues to fix first. They're below.
+User feedback on build #8 (iPhone, iOS 27.2) gave two issues. A later test (same build) added four more. The
+fixes below are pushed and await the user's test of the next CI build:
+
+- **Episode navigation (issue 1, done):** ⏮/⏭ episode buttons in the top bar; "Next: Episode N" in the last
+  2 minutes; the line buttons are now "‹ Line" / "Line ›" / "Replay line" in a centre cluster with ±10 s and
+  play. Switching uses `pushReplacement`; `_openPlayers` keeps landscape during the swap and `playerClosed`
+  refreshes the episode list.
+- **AnkiMobile "Could not connect to server":** iOS suspended Kagayaku as soon as AnkiMobile opened. The first card
+  worked only because AnkiMobile fetched within ~0.1 s. Now `KagayakuBackground` (AppDelegate.swift, channel
+  `kagayaku/app`) holds a background task during each AnkiMobile round trip. `MediaServer.served` records the
+  downloads, so a failure says "could not download the media" and logs "downloaded X of Y media files".
+- **Heat:**
+  - (a) After backgrounding, VideoToolbox fails (-12903 invalid session) and mpv decoded HEVC in software for the
+    rest of the file. The player now restarts hwdec on resume, and up to 3 times after a "next decoding method"
+    fallback. It logs `player: decoder …, WxH`.
+  - (b) The player rebuilt on every position tick; it now rebuilds only when the line, the shown second (with
+    controls) or the near-end state changes.
+  - (c) The user also streams a 2160p HEVC file (Frieren, Feibanyama). That's inherently hot; suggest 1080p.
+- **Scrubber misclicks on subtitles:** the bottom bar is a single 40 px slider row at the very edge. The subtitle
+  line is drawn above the controls (bottom 64 when shown).
+- **Issue 2 (Jimaku sync):** the user now reports no drift over whole episodes (Bocchi E01–E03 BDRip ja[cc],
+  Frieren Amazon WEBRip). Keep the fixes below as a backlog; the quick candidate switch is still worth doing.
 
 ## Ground rules (from the user)
 
@@ -28,7 +49,7 @@ User feedback on build #8 (iPhone, iOS 27.2) gives two issues to fix first. They
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
-## Issue 1: "Is the next episode button supposed to skip 5 seconds?"
+## Issue 1 (done): "Is the next episode button supposed to skip 5 seconds?"
 
 The ⏭ button (`Icons.skip_next`, tooltip "Next line") in `lib/ui/player_screen.dart` (`_chrome()`) jumps to the
 next subtitle line's start. It looks like a next-episode button. With mis-timed or sparse subtitles, it seems to
@@ -44,7 +65,7 @@ To fix:
    - Near the end, or on `completed`, show a "Next episode" prompt.
    - Switch with `Navigator.pushReplacement`, so position saving and dispose still run.
 
-## Issue 2: Jimaku subtitles stop matching after scrubbing further into the episode
+## Issue 2 (not reproduced since; backlog): Jimaku subtitles stop matching after scrubbing further into the episode
 
 The start of the episode matched. Further in, the lines are off. The offset isn't constant, so the existing
 ±0.1 s/±1 s delay buttons (long-press = 1 s) can't fix the whole episode.

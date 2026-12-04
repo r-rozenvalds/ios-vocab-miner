@@ -16,6 +16,44 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "KagayakuTts") {
       KagayakuTts.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "KagayakuBackground") {
+      KagayakuBackground.register(with: registrar)
+    }
+  }
+}
+
+/// Keeps Kagayaku running for a while (iOS allows about 30 s) after it goes to the background, so that the in-app
+/// media server can still answer AnkiMobile's downloads. Without it iOS suspends the app as soon as AnkiMobile opens,
+/// and AnkiMobile reports "Could not connect to server" whenever it starts fetching more than ~0.1 s later.
+final class KagayakuBackground: NSObject, FlutterPlugin {
+  private var task: UIBackgroundTaskIdentifier = .invalid
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "kagayaku/app", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(KagayakuBackground(), channel: channel)
+  }
+
+  private func end() {
+    if task != .invalid {
+      UIApplication.shared.endBackgroundTask(task)
+      task = .invalid
+    }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "beginBackgroundTask":
+      end()
+      task = UIApplication.shared.beginBackgroundTask(withName: "kagayaku-anki-media") { [weak self] in
+        self?.end()
+      }
+      result(task != .invalid)
+    case "endBackgroundTask":
+      end()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }
 

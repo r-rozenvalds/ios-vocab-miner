@@ -56,15 +56,22 @@ class NoSub extends SubSource {
 
 const _jaCodes = {'ja', 'jpn', 'jp', 'japanese'};
 
+/// Bumped when the last open player closes, so the episode list can refresh its progress bars (switching episodes
+/// replaces the player route, which completes the list's push future early).
+final playerClosed = ValueNotifier<int>(0);
+int _openPlayers = 0;
+
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.episode, this.showTitle = ''});
+  const PlayerScreen({super.key, required this.episode, this.showTitle = '', this.episodes = const [], this.index = -1});
   final Episode episode;
   final String showTitle;
+  final List<Episode> episodes; // the show's episodes, for previous/next
+  final int index; // of [episode] in [episodes]
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _PlayerScreenState extends State<PlayerScreen> {
+class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver {
   final _services = AppServices.instance;
   late final Player _player = Player(configuration: const PlayerConfiguration(logLevel: MPVLogLevel.warn));
   late final VideoController _video = VideoController(_player);
@@ -96,14 +103,38 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _pausedByLookup = false;
   final Set<String> _added = {}; // entries queued for Anki from the current line
 
+  double? _dragMs; // the slider while it's being dragged
+  int _hwdecRetries = 0;
+  Timer? _hwdecTimer;
+
+  Episode? get _prevEp => widget.index > 0 ? widget.episodes[widget.index - 1] : null;
+  Episode? get _nextEp =>
+      widget.index >= 0 && widget.index + 1 < widget.episodes.length ? widget.episodes[widget.index + 1] : null;
+
+  /// The last ~2 minutes (ED, preview) or the end: offer the next episode.
+  bool get _nearEnd => _nextEp != null && _dur > Duration.zero && _dur - _pos < const Duration(seconds: 120);
+
+  /// What the screen shows that depends on the position. mpv reports the position every frame; rebuilding the whole
+  /// player (and laying out the subtitle) 24+ times a second only to draw the same thing kept the phone busy and hot.
+  String get _visibleState {
+    final src = _source;
+    final line = src is TrackSub ? (src.track.lineAt(_pos.inMilliseconds)?.index ?? -1) : -1;
+    return '$line|${_controls ? _pos.inSeconds : -1}|$_nearEnd';
+  }
+
   @override
   void initState() {
     super.initState();
+    _openPlayers++;
+    WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _subs.addAll([
       _player.stream.position.listen((p) {
-        if (mounted) setState(() => _pos = p);
+        if (!mounted) return;
+        final before = _visibleState;
+        _pos = p;
+        if (_visibleState != before) setState(() {});
       }),
       _player.stream.duration.listen((d) {
         if (mounted) setState(() => _dur = d);
@@ -122,7 +153,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (mounted) setState(() {});
       }),
       _player.stream.error.listen((e) => log('mpv error: $e')),
-      _player.stream.log.listen((l) => log('mpv ${l.level} ${l.prefix}: ${l.text.trim()}')),
+      _player.stream.log.listen((l) {
+        log('mpv ${l.level} ${l.prefix}: ${l.text.trim()}');
+        // VideoToolbox failed (typically after the app was in the background): mpv falls back to software decoding
+        // for the rest of the file, which heats the phone. Check, then retry the hardware decoder.
+        if (l.prefix == 'vd' && l.text.contains('Attempting next decoding method')) {
+          _hwdecTimer?.cancel();
+          _hwdecTimer = Timer(const Duration(seconds: 3), () => _checkHwdec('after a decoder failure'));
+        }
+      }),
     ]);
     _open();
     _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _saveState());
@@ -151,6 +190,60 @@ class _PlayerScreenState extends State<PlayerScreen> {
       log('subs: $e');
     }
     if (mounted) setState(() => _subStatus = '');
+    _hwdecTimer?.cancel();
+    _hwdecTimer = Timer(const Duration(seconds: 5), () => _checkHwdec('opened'));
+  }
+
+  // ------------------------------------------------------------------ hardware decoding
+
+  /// Logs the decoder in use; if mpv has fallen back to software, re-enables the hardware decoder (a few times at
+  /// most per episode, in case the hardware really can't decode this file).
+  Future<void> _checkHwdec(String when) async {
+    if (!mounted) return;
+    try {
+      final cur = await _native.getProperty('hwdec-current');
+      final res = '${await _native.getProperty('width')}x${await _native.getProperty('height')}';
+      log('player: decoder ${cur.isEmpty || cur == 'no' ? 'software' : cur}, $res ($when)');
+      if ((cur.isEmpty || cur == 'no') && _hwdecRetries < 3) {
+        _hwdecRetries++;
+        await _resetHwdec();
+      }
+    } catch (e) {
+      log('player: hwdec check: $e');
+    }
+  }
+
+  /// Switching hwdec off and back on makes mpv create a fresh hardware decoder.
+  Future<void> _resetHwdec() async {
+    final want = await _native.getProperty('hwdec');
+    await _native.setProperty('hwdec', 'no');
+    await _native.setProperty('hwdec', want.isEmpty || want == 'no' ? 'auto-safe' : want);
+    log('player: hardware decoder restarted (hwdec=$want)');
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // iOS invalidates VideoToolbox sessions in the background; the next frame would fail and mpv would decode in
+    // software from then on. Start a fresh hardware decoder on the way back instead.
+    if (state == AppLifecycleState.resumed && _dur > Duration.zero) {
+      _resetHwdec().catchError((Object e) => log('player: hwdec reset: $e'));
+      _hwdecTimer?.cancel();
+      _hwdecTimer = Timer(const Duration(seconds: 5), () => _checkHwdec('after resume'));
+    }
+  }
+
+  // ------------------------------------------------------------------ episodes
+
+  void _goToEpisode(Episode? e, int index) {
+    if (e == null) return;
+    _player.pause();
+    _saveState();
+    Navigator.of(context).pushReplacement(PageRouteBuilder(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) =>
+          PlayerScreen(episode: e, showTitle: widget.showTitle, episodes: widget.episodes, index: index),
+    ));
   }
 
   // ------------------------------------------------------------------ choosing the Japanese subtitles
@@ -384,12 +477,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _saveState();
     _saveTimer?.cancel();
     _hideTimer?.cancel();
+    _hwdecTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
       s.cancel();
     }
     _player.dispose();
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    // When switching episodes the next player is already open: leave it landscape.
+    if (--_openPlayers == 0) {
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      playerClosed.value++;
+    }
     super.dispose();
   }
 
@@ -668,6 +767,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final size = MediaQuery.sizeOf(context);
     final panelWidth = (size.width * 0.45).clamp(280.0, 460.0);
     final subSize = _services.settings.subtitleSize;
+    final chrome = _controls && _results == null;
+    final next = _nextEp;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
@@ -684,15 +785,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
         if (_buffering) const Center(child: CircularProgressIndicator()),
-        // The subtitle line: above the controls when they're shown, left of the lookup panel when it's open.
-        Positioned(
-          left: 24,
-          right: _results != null ? panelWidth + 24 : 24,
-          bottom: _controls ? 96 : 20,
-          child: Center(
-            child: SubtitleView(text: text, fontSize: subSize, highlight: _highlight, onTapChar: _lookup, onSwipe: _lineStep),
-          ),
-        ),
         if (_subStatus.isNotEmpty || _needJapanese)
           Positioned(
             top: 56,
@@ -708,6 +800,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   : Chip(label: Text(_subStatus)),
             ),
           ),
+        if (chrome) ..._chrome(),
+        if (_nearEnd && next != null && _results == null)
+          Positioned(
+            top: chrome ? 64 : 16,
+            right: 16,
+            child: SafeArea(
+              left: false,
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.skip_next),
+                label: Text('Next: ${next.title}'),
+                onPressed: () => _goToEpisode(next, widget.index + 1),
+              ),
+            ),
+          ),
+        // The subtitle line, above the controls (a tap on the text is always a lookup, never the scrubber), and left
+        // of the lookup panel when it's open.
+        Positioned(
+          left: 24,
+          right: _results != null ? panelWidth + 24 : 24,
+          bottom: chrome ? 64 : 20,
+          child: Center(
+            child: SubtitleView(text: text, fontSize: subSize, highlight: _highlight, onTapChar: _lookup, onSwipe: _lineStep),
+          ),
+        ),
         if (_results != null)
           Positioned(
             top: 12,
@@ -724,7 +840,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             ),
           ),
-        if (_controls && _results == null) ..._chrome(),
       ]),
     );
   }
@@ -732,11 +847,34 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<Widget> _chrome() {
     final s = _source;
     final delay = s is TrackSub ? s.track.delay : (s is EmbeddedSub ? _embeddedDelay : 0);
+    final hasEpisodes = widget.episodes.length > 1;
     Widget delayButton(int sign) => GestureDetector(
           onLongPress: () => _shiftDelay(sign * 1000), // long-press: whole seconds (another release's timing)
           child: TextButton(onPressed: () => _shiftDelay(sign * 100), child: Text(sign < 0 ? '−0.1s' : '+0.1s')),
         );
+    Widget lineButton(String label, IconData icon, int dir, {bool iconAfter = false}) => TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          onPressed: () {
+            _lineStep(dir);
+            _scheduleHide();
+          },
+          icon: Icon(icon),
+          iconAlignment: iconAfter ? IconAlignment.end : IconAlignment.start,
+          label: Text(label),
+        );
+    Widget seekButton(String tip, IconData icon, int seconds) => IconButton(
+          tooltip: tip,
+          color: Colors.white,
+          iconSize: 30,
+          icon: Icon(icon),
+          onPressed: () {
+            _player.seek(_pos + Duration(seconds: seconds));
+            _scheduleHide();
+          },
+        );
+    final sliderValue = _dragMs ?? (_dur.inMilliseconds == 0 ? 0.0 : _pos.inMilliseconds.clamp(0, _dur.inMilliseconds).toDouble());
     return [
+      // Top bar: back, episodes, title, subtitle delay, tracks, Anki queue.
       Positioned(
         top: 0,
         left: 0,
@@ -749,6 +887,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
             bottom: false,
             child: Row(children: [
               IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+              if (hasEpisodes) ...[
+                IconButton(
+                  tooltip: 'Previous episode',
+                  icon: const Icon(Icons.skip_previous),
+                  onPressed: _prevEp == null ? null : () => _goToEpisode(_prevEp, widget.index - 1),
+                ),
+                IconButton(
+                  tooltip: 'Next episode',
+                  icon: const Icon(Icons.skip_next),
+                  onPressed: _nextEp == null ? null : () => _goToEpisode(_nextEp, widget.index + 1),
+                ),
+              ],
               Expanded(
                 child: Text('${widget.episode.title} · ${widget.episode.file.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
@@ -762,6 +912,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       ),
+      // Middle: line navigation, ±10 s, play/pause. Taps around it still reach the video.
+      Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(40)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              lineButton('Line', Icons.chevron_left, -1),
+              seekButton('Back 10 s', Icons.replay_10, -10),
+              IconButton(
+                color: Colors.white,
+                iconSize: 52,
+                icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
+                onPressed: () {
+                  _player.playOrPause();
+                  _scheduleHide();
+                },
+              ),
+              seekButton('Forward 10 s', Icons.forward_10, 10),
+              lineButton('Line', Icons.chevron_right, 1, iconAfter: true),
+            ]),
+            lineButton('Replay line', Icons.replay, 0),
+          ]),
+        ),
+      ),
+      // Bottom: a slim scrubber at the very edge, away from the subtitle line.
       Positioned(
         left: 0,
         right: 0,
@@ -772,37 +948,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
           child: SafeArea(
             top: false,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
+            child: SizedBox(
+              height: 40,
+              child: Row(children: [
                 const SizedBox(width: 16),
-                Text(_fmt(_pos), style: const TextStyle(color: Colors.white70)),
+                Text(_fmt(Duration(milliseconds: sliderValue.round())), style: const TextStyle(color: Colors.white70)),
                 Expanded(
                   child: Slider(
-                    value: _dur.inMilliseconds == 0 ? 0 : _pos.inMilliseconds.clamp(0, _dur.inMilliseconds).toDouble(),
+                    value: sliderValue,
                     max: _dur.inMilliseconds == 0 ? 1 : _dur.inMilliseconds.toDouble(),
-                    onChanged: (v) => setState(() => _pos = Duration(milliseconds: v.round())),
-                    onChangeEnd: (v) => _player.seek(Duration(milliseconds: v.round())),
+                    onChangeStart: (v) => _hideTimer?.cancel(),
+                    onChanged: (v) => setState(() => _dragMs = v),
+                    onChangeEnd: (v) {
+                      _player.seek(Duration(milliseconds: v.round()));
+                      setState(() {
+                        _pos = Duration(milliseconds: v.round());
+                        _dragMs = null;
+                      });
+                      _scheduleHide();
+                    },
                   ),
                 ),
                 Text(_fmt(_dur), style: const TextStyle(color: Colors.white70)),
                 const SizedBox(width: 16),
               ]),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                IconButton(tooltip: 'Previous line', icon: const Icon(Icons.skip_previous), onPressed: () => _lineStep(-1)),
-                IconButton(tooltip: 'Back 10 s', icon: const Icon(Icons.replay_10), onPressed: () => _player.seek(_pos - const Duration(seconds: 10))),
-                IconButton(
-                  iconSize: 40,
-                  icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
-                  onPressed: () {
-                    _player.playOrPause();
-                    _scheduleHide();
-                  },
-                ),
-                IconButton(tooltip: 'Forward 10 s', icon: const Icon(Icons.forward_10), onPressed: () => _player.seek(_pos + const Duration(seconds: 10))),
-                IconButton(tooltip: 'Next line', icon: const Icon(Icons.skip_next), onPressed: () => _lineStep(1)),
-                IconButton(tooltip: 'Replay line', icon: const Icon(Icons.replay), onPressed: () => _lineStep(0)),
-              ]),
-            ]),
+            ),
           ),
         ),
       ),

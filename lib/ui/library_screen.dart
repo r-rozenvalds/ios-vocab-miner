@@ -145,6 +145,20 @@ class EpisodesScreen extends StatefulWidget {
 }
 
 class _EpisodesScreenState extends State<EpisodesScreen> {
+  void _refresh() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    playerClosed.addListener(_refresh); // progress bars, after the player (maybe a later episode) closes
+  }
+
+  @override
+  void dispose() {
+    playerClosed.removeListener(_refresh);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = AppServices.instance.settings;
@@ -174,9 +188,8 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                     ),
                 ]),
                 trailing: jaSubs ? const Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles)) : null,
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title)))
-                    .then((_) => setState(() {})),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title, episodes: eps, index: i))),
               );
             },
           ),

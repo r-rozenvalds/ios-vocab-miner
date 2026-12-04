@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/background.dart';
 import '../core/anki/template.dart';
 import '../spike/log.dart';
 import '../spike/media_server.dart';
@@ -202,8 +203,15 @@ class CardQueue extends ChangeNotifier with WidgetsBindingObserver {
         _waiting = Completer<bool>();
         _waitingId = c.id;
         log('card ${c.id}: opening AnkiMobile');
-        final opened = await launchUrl(c.addNoteUri(srv.url), mode: LaunchMode.externalApplication);
-        final ok = opened && await _waiting!.future.timeout(const Duration(minutes: 2), onTimeout: () => false);
+        // iOS would suspend Kagayaku (and its media server) as soon as AnkiMobile opens.
+        await BackgroundTask.begin();
+        final bool opened, ok;
+        try {
+          opened = await launchUrl(c.addNoteUri(srv.url), mode: LaunchMode.externalApplication);
+          ok = opened && await _waiting!.future.timeout(const Duration(minutes: 2), onTimeout: () => false);
+        } finally {
+          await BackgroundTask.end();
+        }
         _waiting = null;
         _waitingId = null;
         if (ok) {
@@ -213,7 +221,13 @@ class CardQueue extends ChangeNotifier with WidgetsBindingObserver {
           Future.delayed(const Duration(minutes: 1), () => _deleteMedia(c));
         } else {
           c.status = CardStatus.failed;
-          c.error = opened ? 'AnkiMobile did not confirm (cancelled?)' : 'AnkiMobile is not installed';
+          final fetched = c.media.values.where(srv.served.contains).length;
+          c.error = !opened
+              ? 'AnkiMobile is not installed'
+              : c.media.isNotEmpty && fetched == 0
+                  ? 'AnkiMobile could not download the media'
+                  : 'AnkiMobile did not confirm (cancelled?)';
+          log('card ${c.id}: AnkiMobile downloaded $fetched of ${c.media.length} media files');
           log('card ${c.id}: ${c.error}');
           await _save();
           notifyListeners();

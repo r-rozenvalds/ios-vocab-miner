@@ -11,6 +11,9 @@ class MediaServer {
   final HttpServer _server;
   final Map<String, (Uint8List, String)> _files = {};
 
+  /// Names that have been downloaded (GET) at least once.
+  final Set<String> served = {};
+
   int get port => _server.port;
   String url(String name) => 'http://127.0.0.1:$port/m/$name';
 
@@ -39,7 +42,10 @@ class MediaServer {
     } else {
       req.response.headers.contentType = ContentType.parse(f.$2);
       req.response.contentLength = f.$1.length;
-      if (req.method != 'HEAD') req.response.add(f.$1);
+      if (req.method != 'HEAD') {
+        req.response.add(f.$1);
+        served.add(name!);
+      }
     }
     req.response.close();
   }
