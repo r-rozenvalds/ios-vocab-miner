@@ -49,6 +49,26 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
+## Build #10 feedback (tested: cooler, Anki sending works, controls fine) and what followed
+
+- Toasts ("Queued for Anki", "Sent N cards") were SnackBars at the bottom, over the subtitle line. The player now
+  draws its own toast at the top (`_toast`); `AnkiQueueButton(onMessage:)` routes the queue's result there.
+- "‹ Line": in the first **3 s** of a line it goes to the previous line (was 1.5 s); later it restarts the line.
+  The user asked for "a larger grace period"; if they meant the other direction, flip the threshold.
+- **Unknown-word colours (phase 5 underlines, pulled forward):**
+  - `tools/publish_known.py` (run on the PC) reads the desktop's `%APPDATA%/Kagayaku/app.db` known_words table,
+    which desktop Kagayaku refreshes from Anki. It uploads `known_words.json` (`{version, updated, words:
+    {term: status}}`, ~12k words, 222 KB) to a **secret Gist**. The token and Gist id live in
+    `%APPDATA%/Kagayaku/gist.json`, never in the repo. It prints the raw URL.
+  - Phone: library menu → Known words (URL + switch). `KnownWordsService` (`lib/app/known_service.dart`)
+    caches the snapshot and spreads statuses to all spellings (`buildWordIds` on an isolate with its own
+    read-only db connection). It also keeps words mined on the phone (`settings.minedWords`) as "mined".
+  - Player: lines are tokenized (`tokenize`, main isolate, one line per timer tick, 3 lines ahead). Colours:
+    unknown vocabulary orange, mined purple, Anki new/learning underlined blue/yellow, mature plain. Nothing is
+    coloured "unknown" until a snapshot exists.
+- The desktop folder (`../kagayaku`) isn't a git repo, so a desktop "publish automatically" hook wasn't added;
+  the user reruns the script after the desktop app has refreshed from Anki.
+
 ## Issue 1 (done): "Is the next episode button supposed to skip 5 seconds?"
 
 The ⏭ button (`Icons.skip_next`, tooltip "Next line") in `lib/ui/player_screen.dart` (`_chrome()`) jumps to the

@@ -11,6 +11,7 @@ import '../spike/log.dart';
 import '../spike/media_server.dart';
 import '../torbox/client.dart';
 import 'dictionary_service.dart';
+import 'known_service.dart';
 import 'settings.dart';
 
 class AppServices {
@@ -21,6 +22,7 @@ class AppServices {
   MediaServer? mediaServer;
   late final CardQueue cards;
   late final SentenceClipper clipper;
+  late final KnownWordsService known;
   final voice = WordVoice();
 
   /// The dictionary opens in the background (the first launch unpacks it); null until ready.
@@ -46,6 +48,8 @@ class AppServices {
     final support = await getApplicationSupportDirectory();
     s.cards = CardQueue(Directory('${support.path}/cards'), s.mediaServer);
     await s.cards.load();
+    s.known = KnownWordsService(support, s.settings);
+    await s.known.load();
     s.clipper = SentenceClipper(Directory('${(await getTemporaryDirectory()).path}/clips'));
     s._openDictionary();
     return s;
@@ -61,6 +65,7 @@ class AppServices {
         return;
       }
       dictionary.value = d;
+      known.attachDictionary(d.db.path);
       dictionaryStatus.value = '';
       log('dictionary ${d.version} ready in ${sw.elapsedMilliseconds} ms');
     } catch (e, st) {

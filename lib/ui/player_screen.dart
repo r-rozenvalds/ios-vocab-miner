@@ -18,6 +18,7 @@ import '../core/dictionary/translator.dart';
 import '../core/subtitles/episodes.dart';
 import '../core/subtitles/model.dart';
 import '../core/subtitles/parser.dart';
+import '../core/subtitles/tokenizer.dart';
 import '../spike/log.dart';
 import '../subs/jimaku.dart';
 import '../torbox/client.dart';
@@ -104,6 +105,14 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   final Set<String> _added = {}; // entries queued for Anki from the current line
 
   double? _dragMs; // the slider while it's being dragged
+  String? _toastMsg; // shown at the top, never over the subtitle line
+  Timer? _toastTimer;
+
+  // Words of each line (for the unknown-word colours), tokenized a few lines ahead, one line per timer tick.
+  final Map<String, List<Token>> _tokens = {};
+  final Set<String> _tokenQueue = {};
+  bool _tokenizing = false;
+  String _shownText = '';
   int _hwdecRetries = 0;
   Timer? _hwdecTimer;
 
@@ -127,6 +136,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     super.initState();
     _openPlayers++;
     WidgetsBinding.instance.addObserver(this);
+    _services.known.addListener(_onKnownChanged);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _subs.addAll([
@@ -134,7 +144,10 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
         if (!mounted) return;
         final before = _visibleState;
         _pos = p;
-        if (_visibleState != before) setState(() {});
+        if (_visibleState != before) {
+          _tokenizeAhead();
+          setState(() {});
+        }
       }),
       _player.stream.duration.listen((d) {
         if (mounted) setState(() => _dur = d);
@@ -425,6 +438,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   }
 
   Future<void> _select(SubSource s, {bool save = true}) async {
+    if (!mounted) return; // e.g. switched episode again while this one was still loading its subtitles
     switch (s) {
       case TrackSub():
       case NoSub():
@@ -478,6 +492,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _saveTimer?.cancel();
     _hideTimer?.cancel();
     _hwdecTimer?.cancel();
+    _toastTimer?.cancel();
+    _services.known.removeListener(_onKnownChanged);
     WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
       s.cancel();
@@ -516,8 +532,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       if (dir == 0) {
         idx = cur?.index ?? t.nearestIndex(ms);
       } else if (dir < 0) {
-        // Back to the start of the current line first if we're well into it, else the previous line.
-        idx = cur != null && ms - t.videoStart(cur) > 1500 ? cur.index : t.nearestIndex(ms) - (cur != null ? 1 : 0);
+        // In the first 3 s of a line, back means the previous line; later, the start of the current one.
+        idx = cur != null && ms - t.videoStart(cur) > 3000 ? cur.index : t.nearestIndex(ms) - (cur != null ? 1 : 0);
       } else {
         idx = t.nearestIndex(ms) + 1;
         if (cur == null && t.nearestIndex(ms) == 0 && ms < t.videoStart(t.lines.first)) idx = 0;
@@ -541,6 +557,72 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     }
     setState(() {});
     _saveState();
+  }
+
+  // ------------------------------------------------------------------ unknown-word colours
+
+  void _onKnownChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Marks for [text] once it's tokenized (queued otherwise: the line shows uncoloured for a moment).
+  List<WordMark> _marksFor(String text) {
+    final known = _services.known;
+    if (text.isEmpty || !_services.settings.highlightUnknown) return const [];
+    final toks = _tokens[text];
+    if (toks == null) {
+      _queueTokenize(text);
+      return const [];
+    }
+    final out = <WordMark>[];
+    for (final t in toks) {
+      final st = known.words.tokenStatus(t);
+      final ws = switch (st) {
+        null when isVocabulary(t) && known.hasSnapshot => WordState.unknown,
+        'mined' => WordState.mined,
+        'new' => WordState.newCard,
+        'learning' => WordState.learning,
+        _ => null,
+      };
+      if (ws != null) out.add((t.start, t.end, ws));
+    }
+    return out;
+  }
+
+  /// The next few lines, so they're coloured as soon as they appear.
+  void _tokenizeAhead() {
+    final src = _source;
+    if (src is! TrackSub || !_services.settings.highlightUnknown) return;
+    final t = src.track;
+    if (t.lines.isEmpty) return;
+    final i = t.nearestIndex(_pos.inMilliseconds);
+    for (var j = i; j < t.lines.length && j <= i + 3; j++) {
+      _queueTokenize(t.lines[j].text);
+    }
+  }
+
+  void _queueTokenize(String text) {
+    if (_tokens.containsKey(text) || !_tokenQueue.add(text) || _tokenizing) return;
+    _tokenizing = true;
+    Timer(Duration.zero, _tokenizeNext);
+  }
+
+  void _tokenizeNext() {
+    final dict = _services.dictionary.value;
+    if (!mounted || dict == null || _tokenQueue.isEmpty) {
+      _tokenizing = false;
+      return;
+    }
+    final text = _tokenQueue.first;
+    _tokenQueue.remove(text);
+    try {
+      _tokens[text] = tokenize(dict.translator, text);
+    } catch (e) {
+      _tokens[text] = const [];
+      log('tokenize: $e');
+    }
+    if (text == _shownText) setState(() {});
+    Timer(const Duration(milliseconds: 20), _tokenizeNext); // one line at a time, so frames keep flowing
   }
 
   // ------------------------------------------------------------------ lookup
@@ -653,6 +735,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       ),
       jobs,
     );
+    s.known.addMined(r.entry.expression);
     setState(() => _added.add(_entryKey(r)));
     _toast(start == null ? 'Queued for Anki (no line timing, so no sentence audio)' : 'Queued for Anki');
   }
@@ -687,9 +770,11 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
 
   void _toast(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
+    setState(() => _toastMsg = msg);
+    _toastTimer?.cancel();
+    _toastTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _toastMsg = null);
+    });
   }
 
   String _fmt(Duration d) {
@@ -769,6 +854,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     final subSize = _services.settings.subtitleSize;
     final chrome = _controls && _results == null;
     final next = _nextEp;
+    _shownText = text;
+    final marks = _marksFor(text);
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
@@ -821,9 +908,31 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
           right: _results != null ? panelWidth + 24 : 24,
           bottom: chrome ? 64 : 20,
           child: Center(
-            child: SubtitleView(text: text, fontSize: subSize, highlight: _highlight, onTapChar: _lookup, onSwipe: _lineStep),
+            child: SubtitleView(
+              text: text,
+              fontSize: subSize,
+              highlight: _highlight,
+              marks: marks,
+              onTapChar: _lookup,
+              onSwipe: _lineStep,
+            ),
           ),
         ),
+        if (_toastMsg != null)
+          Positioned(
+            top: chrome ? 64 : 12,
+            left: 0,
+            right: _results != null ? panelWidth + 24 : 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(color: const Color(0xDD202020), borderRadius: BorderRadius.circular(20)),
+                  child: Text(_toastMsg!, style: const TextStyle(color: Colors.white)),
+                ),
+              ),
+            ),
+          ),
         if (_results != null)
           Positioned(
             top: 12,
@@ -907,7 +1016,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
               delayButton(1),
               IconButton(tooltip: 'Subtitles', icon: const Icon(Icons.subtitles), onPressed: _chooseSubtitles),
               IconButton(tooltip: 'Audio', icon: const Icon(Icons.audiotrack), onPressed: _chooseAudio),
-              AnkiQueueButton(beforeSend: () => _player.pause()),
+              AnkiQueueButton(beforeSend: () => _player.pause(), onMessage: _toast),
             ]),
           ),
         ),

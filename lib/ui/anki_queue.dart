@@ -6,8 +6,9 @@ import '../app/services.dart';
 
 /// App-bar button with the number of cards waiting; opens the queue.
 class AnkiQueueButton extends StatelessWidget {
-  const AnkiQueueButton({super.key, this.beforeSend});
+  const AnkiQueueButton({super.key, this.beforeSend, this.onMessage});
   final VoidCallback? beforeSend; // e.g. pause the player before switching to AnkiMobile
+  final void Function(String message)? onMessage; // instead of a snackbar (the player shows it at the top)
 
   @override
   Widget build(BuildContext context) {
@@ -19,22 +20,24 @@ class AnkiQueueButton extends StatelessWidget {
         return IconButton(
           tooltip: 'Anki cards',
           icon: Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.style)),
-          onPressed: () => showAnkiQueue(context, beforeSend: beforeSend),
+          onPressed: () => showAnkiQueue(context, beforeSend: beforeSend, onMessage: onMessage),
         );
       },
     );
   }
 }
 
-Future<void> showAnkiQueue(BuildContext context, {VoidCallback? beforeSend}) => showModalBottomSheet(
+Future<void> showAnkiQueue(BuildContext context, {VoidCallback? beforeSend, void Function(String)? onMessage}) =>
+    showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => FractionallySizedBox(heightFactor: 0.85, child: _QueueSheet(beforeSend: beforeSend)),
+      builder: (ctx) => FractionallySizedBox(heightFactor: 0.85, child: _QueueSheet(beforeSend: beforeSend, onMessage: onMessage)),
     );
 
 class _QueueSheet extends StatelessWidget {
-  const _QueueSheet({this.beforeSend});
+  const _QueueSheet({this.beforeSend, this.onMessage});
   final VoidCallback? beforeSend;
+  final void Function(String)? onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +70,9 @@ class _QueueSheet extends StatelessWidget {
                       : () async {
                           beforeSend?.call();
                           final msg = await q.sendAll();
-                          if (context.mounted) {
+                          if (onMessage != null) {
+                            onMessage!(msg);
+                          } else if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
                           }
                         },

@@ -56,6 +56,16 @@ class AppSettings {
   double get subtitleSize => ((_data['subtitle_size'] as num?) ?? 26).toDouble();
   set subtitleSize(double v) => _set('subtitle_size', v);
 
+  /// Where the desktop publishes known_words.json (a secret Gist's raw URL).
+  String get knownWordsUrl => (_data['known_words_url'] as String?) ?? '';
+  set knownWordsUrl(String v) => _set('known_words_url', v.trim());
+  bool get highlightUnknown => (_data['highlight_unknown'] as bool?) ?? true;
+  set highlightUnknown(bool v) => _set('highlight_unknown', v);
+
+  /// Words mined on the phone (dictionary forms), shown as "mined" until a snapshot includes them.
+  List<String> get minedWords => ((_data['mined_words'] as List?) ?? const []).cast<String>();
+  set minedWords(List<String> v) => _set('mined_words', v.length > 3000 ? v.sublist(v.length - 3000) : v);
+
   /// Per-episode state, keyed by [episodeKey]: position (ms), subtitle delay (ms), chosen subtitle source.
   Map<String, dynamic> episode(String key) =>
       Map<String, dynamic>.from(((_data['episodes'] as Map?) ?? const {})[key] as Map? ?? const {});

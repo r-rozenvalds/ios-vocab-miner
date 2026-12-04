@@ -82,11 +82,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
             onSelected: (v) {
               if (v == 'key') _editKey();
               if (v == 'anki') editAnkiSettings(context);
+              if (v == 'known') editKnownWords(context);
               if (v == 'diag') Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen()));
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'key', child: Text('TorBox API key')),
               PopupMenuItem(value: 'anki', child: Text('Anki deck and note type')),
+              PopupMenuItem(value: 'known', child: Text('Known words')),
               PopupMenuItem(value: 'diag', child: Text('Diagnostics')),
             ],
           ),
@@ -243,4 +245,58 @@ class _Empty extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// The known-words snapshot: where it's downloaded from, its state, and the colouring switch.
+Future<void> editKnownWords(BuildContext context) async {
+  final s = AppServices.instance;
+  final ctl = TextEditingController(text: s.settings.knownWordsUrl);
+  var highlight = s.settings.highlightUnknown;
+  var busy = false;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => AlertDialog(
+        title: const Text('Known words'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Run tools/publish_known.py on the PC (it reads the desktop app\'s Anki words) and paste the '
+                'URL it prints. Unknown words are then coloured orange, words mined here purple, Anki new and '
+                'learning cards underlined blue and yellow.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctl,
+              decoration: const InputDecoration(labelText: 'known_words.json URL'),
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+            ),
+            const SizedBox(height: 8),
+            ListenableBuilder(listenable: s.known, builder: (_, _) => Text(s.known.status.isEmpty ? 'No list yet' : s.known.status)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Colour unknown words'),
+              value: highlight,
+              onChanged: (v) => setLocal(() => highlight = v),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          FilledButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    s.settings.knownWordsUrl = ctl.text;
+                    s.settings.highlightUnknown = highlight;
+                    setLocal(() => busy = true);
+                    await s.known.refresh();
+                    if (ctx.mounted) setLocal(() => busy = false);
+                  },
+            child: Text(busy ? 'Downloading…' : 'Save and download'),
+          ),
+        ],
+      ),
+    ),
+  );
+  s.settings.highlightUnknown = highlight;
 }
