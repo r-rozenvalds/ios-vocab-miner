@@ -72,6 +72,12 @@ class AppSettings {
   bool get deleteWatched => (_data['delete_watched'] as bool?) ?? false;
   set deleteWatched(bool v) => _set('delete_watched', v);
 
+  /// Torrent search (Nyaa): the last category and the trusted-uploaders filter.
+  String get nyaaCategory => (_data['nyaa_category'] as String?) ?? '1_0';
+  set nyaaCategory(String v) => _set('nyaa_category', v);
+  bool get nyaaTrusted => (_data['nyaa_trusted'] as bool?) ?? false;
+  set nyaaTrusted(bool v) => _set('nyaa_trusted', v);
+
   /// Words mined on the phone (dictionary forms), shown as "mined" until a snapshot includes them.
   List<String> get minedWords => ((_data['mined_words'] as List?) ?? const []).cast<String>();
   set minedWords(List<String> v) => _set('mined_words', v.length > 3000 ? v.sublist(v.length - 3000) : v);

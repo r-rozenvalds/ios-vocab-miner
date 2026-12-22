@@ -32,6 +32,9 @@ class AppServices {
 
   /// The library as last loaded (for the history to find an episode again).
   final shows = ValueNotifier<List<Show>?>(null);
+
+  /// A magnet link opened in another app (Safari etc.), waiting for the library screen to offer adding it.
+  final incomingMagnet = ValueNotifier<String?>(null);
   final voice = WordVoice();
 
   /// The dictionary opens in the background (the first launch unpacks it); null until ready.

@@ -37,6 +37,18 @@ class _KagayakuAppState extends State<KagayakuApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Launched by a link (e.g. a magnet link tapped in Safari): it arrives as the initial route, not as a push.
+    final initial = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    if (initial != '/') _handleLink(Uri.tryParse(initial));
+  }
+
+  void _handleLink(Uri? uri) {
+    if (uri == null) return;
+    if (uri.scheme == 'magnet') {
+      AppServices.instance.incomingMagnet.value = uri.toString();
+    } else {
+      AppServices.instance.cards.handleLink(uri);
+    }
   }
 
   @override
@@ -51,11 +63,12 @@ class _KagayakuAppState extends State<KagayakuApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) AppServices.instance.settings.flush();
   }
 
-  // kagayaku://… deep links (AnkiMobile's x-success) arrive here.
+  // kagayaku://… deep links (AnkiMobile's x-success) and magnet: links arrive here.
   @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
-    log('deep link received: ${routeInformation.uri}');
-    AppServices.instance.cards.handleLink(routeInformation.uri);
+    final uri = routeInformation.uri;
+    log('deep link received: ${uri.scheme == 'magnet' ? 'magnet link' : uri}');
+    _handleLink(uri);
     return true;
   }
 
@@ -66,6 +79,8 @@ class _KagayakuAppState extends State<KagayakuApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF466EBE), brightness: Brightness.dark, useMaterial3: true),
       home: const LibraryScreen(),
+      // A launch link (see initState) is not a route: always start at the library.
+      onGenerateInitialRoutes: (_) => [MaterialPageRoute(builder: (_) => const LibraryScreen())],
     );
   }
 }

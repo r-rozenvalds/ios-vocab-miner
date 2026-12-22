@@ -49,6 +49,23 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
+## Adding torrents from the phone (2026-12-23): awaiting the user's test
+
+TorBox's own search service (search-api.torbox.app) isn't documented for Essential and its host didn't resolve,
+so the app searches **Nyaa** instead and adds the pick with `createtorrent` (main API, Essential has API access).
+
+- `lib/torbox/search.dart`: `NyaaClient.search` (RSS `?page=rss&q=&c=&f=`, 75 results, parsed with regexes,
+  no xml package), `magnetFor` (hash + public trackers), `parseMagnet` (link inside text, bare hex, base32).
+- `TorboxClient.addMagnet` (multipart POST createtorrent → torrent_id) and `checkCached` (`checkcached?format=list`;
+  `parseCached` also accepts the object shape, since the exact response wasn't confirmed from the docs).
+- `lib/ui/add_torrent_screen.dart`: library app bar ＋ → search, category chips (All / English / Raw, remembered),
+  Trusted, Cached-only, sort. Cached results (⚡) sort first. "Magnet link" pastes from the clipboard.
+- `magnet:` is registered in Info.plist, so a magnet link tapped in Safari opens Kagayaku, which offers to add it
+  (`AppServices.incomingMagnet`; cold start reads `defaultRouteName`; `onGenerateInitialRoutes` keeps the library
+  as the first route). Log lines: `nyaa: …`, `torbox: N of M cached`, `torbox: added …`.
+- To verify on the phone: that checkcached marks known-cached releases, and that the magnet handler wins over any
+  other installed torrent app.
+
 ## Phase 5 (study features) + new home screen: awaiting the user's test
 
 - **Analysis** (`lib/app/analysis.dart`, `analyzeTrack`): on `Isolate.run` with its own read-only DictionaryDB +

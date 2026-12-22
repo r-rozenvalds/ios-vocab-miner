@@ -7,6 +7,8 @@ import '../app/settings.dart';
 import '../spike/log.dart';
 import '../spike/spike_ui.dart';
 import '../torbox/client.dart';
+import '../torbox/search.dart';
+import 'add_torrent_screen.dart';
 import 'anki_queue.dart';
 import 'downloads_ui.dart';
 import 'history_screen.dart';
@@ -29,7 +31,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     playerClosed.addListener(_refresh); // re-sort by last played, update "Continue watching"
+    _services.incomingMagnet.addListener(_onMagnet);
     if (_services.torbox != null) _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onMagnet()); // opened from a magnet link
+  }
+
+  /// A magnet link opened from Safari or another app: offer to add it to TorBox.
+  Future<void> _onMagnet() async {
+    final link = _services.incomingMagnet.value;
+    if (link == null || !mounted) return;
+    _services.incomingMagnet.value = null;
+    final m = parseMagnet(link);
+    if (m == null) return;
+    if (await confirmAddTorrent(context, magnet: m.magnet, hash: m.hash, name: m.name)) _load(bypass: true);
+  }
+
+  Future<void> _openAdd() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddTorrentScreen()));
+    if (mounted && _services.torbox != null) _load(bypass: true);
   }
 
   void _refresh() {
@@ -39,6 +58,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     playerClosed.removeListener(_refresh);
+    _services.incomingMagnet.removeListener(_onMagnet);
     super.dispose();
   }
 
@@ -92,6 +112,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         title: const Text('Kagayaku'),
         actions: [
           const AnkiQueueButton(),
+          if (hasKey) IconButton(tooltip: 'Add torrent', icon: const Icon(Icons.add), onPressed: _openAdd),
           IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _loading ? null : () => _load(bypass: true)),
           PopupMenuButton<String>(
             onSelected: (v) {
