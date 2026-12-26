@@ -29,6 +29,16 @@ class BackgroundTask {
     }
   }
 
+  /// Makes iOS read the "hide the home bar" preference again; returns what each view controller answered.
+  static Future<String?> refreshHomeIndicator() async {
+    if (!Platform.isIOS) return null;
+    try {
+      return await _ch.invokeMethod<String>('refreshHomeIndicator');
+    } catch (e) {
+      return 'failed: $e';
+    }
+  }
+
   static Future<void> end() async {
     if (!Platform.isIOS) return;
     try {

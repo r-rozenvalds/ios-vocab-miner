@@ -12,7 +12,7 @@ Future<String> startDownload(Episode e) async {
   final s = AppServices.instance;
   final client = s.torbox;
   if (client == null) return 'Add your TorBox API key first';
-  final entry = s.settings.jimakuEntryFor(e.torrent.id);
+  final entry = jimakuEntryOf(e, s.settings);
   final key = s.settings.jimakuKey;
   return s.downloads.download(e, client, jimaku: key.isEmpty ? null : JimakuClient(key), jimakuEntry: entry);
 }

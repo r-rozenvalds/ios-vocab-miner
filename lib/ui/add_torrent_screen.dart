@@ -3,10 +3,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/library.dart';
 import '../app/services.dart';
+import '../core/subtitles/release.dart';
 import '../spike/log.dart';
 import '../torbox/client.dart';
 import '../torbox/search.dart';
+import 'episodes_screen.dart';
 
 enum _Sort { seeders, newest, size }
 
@@ -27,6 +30,7 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
   String? _error;
   _Sort _sort = _Sort.seeders;
   bool _cachedOnly = false;
+  ({String text, int? season, int? episode}) _wanted = (text: '', season: null, episode: null); // of these results
   int _searchId = 0;
 
   @override
@@ -47,14 +51,17 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
     final id = ++_searchId;
     setState(() => (_loading = true, _error = null, _cached = null));
     try {
-      final results = await _nyaa.search(
+      final results = await _nyaa.searchEpisodes(
         q,
         category: _services.settings.nyaaCategory,
         trustedOnly: _services.settings.nyaaTrusted,
       );
       log('nyaa: "$q" → ${results.length} results');
       if (id != _searchId || !mounted) return;
-      setState(() => _results = results);
+      setState(() {
+        _results = results;
+        _wanted = parseSearchQuery(q);
+      });
       final tb = _services.torbox;
       if (tb != null && results.isNotEmpty) {
         try {
@@ -98,16 +105,79 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
     hash: r.hash,
     name: r.title,
     size: r.size,
+    wanted: _wanted,
     cached: _cached?.contains(r.hash),
   );
+
+  Widget _tile(NyaaResult r) {
+    final scheme = Theme.of(context).colorScheme;
+    final cached = _cached?.contains(r.hash);
+    return ListTile(
+      leading: Icon(
+        cached == true ? Icons.bolt : Icons.cloud_download_outlined,
+        color: cached == true ? Colors.amber : scheme.outline,
+      ),
+      title: Text(r.title, maxLines: 3, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          fmtSize(r.size),
+          '${r.seeders} seeders',
+          if (r.published != null) _date(r.published!),
+          r.category.replaceFirst('Anime - ', ''),
+          if (r.trusted) 'trusted',
+          if (r.remake) 'remake',
+        ].join(' · '),
+        style: TextStyle(color: r.trusted ? Colors.lightGreen.shade300 : null),
+      ),
+      onTap: () => _add(r),
+    );
+  }
+
+  /// Results by show and season; each episode (and "Whole season") folds out into its releases.
+  Widget _grouped(List<SearchGroup> groups) {
+    final rows = <Widget>[];
+    for (final g in groups) {
+      final season = switch (g.season) {
+        null => 'Several seasons',
+        0 => 'Specials',
+        final s => 'Season $s',
+      };
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text('${g.title} · $season', style: Theme.of(context).textTheme.titleMedium),
+        ),
+      );
+      for (final (episode, results) in g.episodes) {
+        final ready = results.where((r) => _cached?.contains(r.hash) ?? false).length;
+        final n = results.length;
+        rows.add(
+          ExpansionTile(
+            key: PageStorageKey('$_searchId|${g.title}|${g.season}|$episode'),
+            initiallyExpanded: _wanted.episode != null || (groups.length == 1 && g.episodes.length == 1),
+            title: Text(
+              episode != null
+                  ? 'Episode $episode'
+                  : g.season == null
+                  ? 'Packs'
+                  : 'Whole season, batches and movies',
+            ),
+            subtitle: Text('$n release${n == 1 ? '' : 's'}${ready > 0 ? ' · ⚡ $ready cached' : ''}'),
+            children: [for (final r in results) _tile(r)],
+          ),
+        );
+      }
+    }
+    return ListView.builder(itemCount: rows.length, itemBuilder: (_, i) => rows[i]);
+  }
 
   String _date(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final settings = _services.settings;
-    final scheme = Theme.of(context).colorScheme;
     final shown = _shown;
+    final groups = settings.searchGrouped ? groupResults(shown, season: _wanted.season, episode: _wanted.episode) : null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Add to TorBox'),
@@ -129,7 +199,7 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _search(),
               decoration: InputDecoration(
-                hintText: 'Search Nyaa, e.g. frieren 1080p',
+                hintText: 'Search Nyaa, e.g. frieren s2e5',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: _search),
               ),
@@ -152,6 +222,14 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
                       },
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FilterChip(
+                    label: const Text('By episode'),
+                    selected: settings.searchGrouped,
+                    onSelected: (v) => setState(() => settings.searchGrouped = v),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: FilterChip(
@@ -219,34 +297,14 @@ class _AddTorrentScreenState extends State<AddTorrentScreen> {
                       ),
                     ),
                   )
-                : shown.isEmpty
+                : (groups?.isEmpty ?? shown.isEmpty)
                 ? Center(child: Text(_cachedOnly ? 'Nothing cached on TorBox' : 'No results'))
+                : groups != null
+                ? _grouped(groups)
                 : ListView.separated(
                     itemCount: shown.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final r = shown[i];
-                      final cached = _cached?.contains(r.hash);
-                      return ListTile(
-                        leading: Icon(
-                          cached == true ? Icons.bolt : Icons.cloud_download_outlined,
-                          color: cached == true ? Colors.amber : scheme.outline,
-                        ),
-                        title: Text(r.title, maxLines: 3, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          [
-                            fmtSize(r.size),
-                            '${r.seeders} seeders',
-                            if (r.published != null) _date(r.published!),
-                            r.category.replaceFirst('Anime - ', ''),
-                            if (r.trusted) 'trusted',
-                            if (r.remake) 'remake',
-                          ].join(' · '),
-                          style: TextStyle(color: r.trusted ? Colors.lightGreen.shade300 : null),
-                        ),
-                        onTap: () => _add(r),
-                      );
-                    },
+                    itemBuilder: (context, i) => _tile(shown[i]),
                   ),
           ),
         ],
@@ -294,6 +352,7 @@ Future<bool> confirmAddTorrent(
   String name = '',
   int? size,
   bool? cached,
+  ({String text, int? season, int? episode})? wanted,
 }) async {
   final tb = AppServices.instance.torbox;
   if (tb == null) {
@@ -344,6 +403,7 @@ Future<bool> confirmAddTorrent(
   );
   if (ok != true || !context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
   try {
     final id = await tb.addMagnet(magnet);
     log('torbox: added $hash as torrent $id');
@@ -351,14 +411,61 @@ Future<bool> confirmAddTorrent(
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          isCached ? 'Added to TorBox. Refresh the library in a moment.' : 'Added. TorBox is downloading it.',
+          isCached ? 'Added to TorBox. Getting its episodes…' : 'Added. TorBox is downloading it.',
         ),
       ),
     );
+    if (isCached && id != null) _offerEpisodes(tb, id, messenger, navigator, wanted?.season);
     return true;
   } catch (e) {
     log('torbox add failed: $e');
     messenger.showSnackBar(SnackBar(content: Text('$e')));
     return false;
+  }
+}
+
+/// After adding a cached torrent: waits until TorBox lists its files, then offers to open its episodes.
+Future<void> _offerEpisodes(
+  TorboxClient tb,
+  int id,
+  ScaffoldMessengerState messenger,
+  NavigatorState navigator,
+  int? season,
+) async {
+  try {
+    for (var i = 0; i < 6; i++) {
+      await Future.delayed(const Duration(seconds: 2));
+      final torrents = await tb.myList(bypassCache: true);
+      if (!torrents.any((t) => t.id == id && t.ready)) continue;
+      final shows = buildLibrary(torrents);
+      AppServices.instance.shows.value = shows;
+      final show = shows.where((s) => s.episodes.any((e) => e.torrent.id == id)).firstOrNull;
+      if (show == null || !messenger.mounted) return;
+      final eps = show.episodes.where((e) => e.torrent.id == id).toList();
+      log('torbox: torrent $id is ready: ${eps.length} episodes of ${show.title}');
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text('${show.title} is ready: ${eps.length == 1 ? eps.first.title : '${eps.length} episodes'}'),
+          action: SnackBarAction(
+            label: 'Open',
+            onPressed: () {
+              if (!navigator.mounted) return;
+              final has = season != null && eps.any((e) => e.season == season);
+              navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => EpisodesScreen(show: show, season: has ? season : eps.first.season),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    log('torbox: torrent $id not ready after 12 s');
+  } catch (e) {
+    log('torbox: waiting for torrent $id: $e');
   }
 }

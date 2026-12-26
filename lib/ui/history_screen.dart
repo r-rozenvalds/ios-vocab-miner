@@ -27,14 +27,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _open(QueuedCard c) async {
     final s = AppServices.instance;
-    final show = s.shows.value?.where((x) => x.torrent.id == c.torrentId).firstOrNull;
-    final index = show?.episodes.indexWhere((e) => e.file.id == c.fileId) ?? -1;
-    if (show == null || index < 0) {
+    final show = s.shows.value?.where((x) => x.has(c.torrentId, c.fileId)).firstOrNull;
+    final episode = show?.find(c.torrentId, c.fileId);
+    if (show == null || episode == null) {
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('That episode isn\'t in your TorBox library any more')));
       return;
     }
-    await openEpisode(context, show, index, startMs: c.timestampMs);
+    await openEpisode(context, show, episode, startMs: c.timestampMs);
   }
 
   @override

@@ -11,13 +11,13 @@ import 'downloads_ui.dart';
 import 'player_screen.dart';
 
 /// When an episode of [s] was last open in the player (ms since epoch), 0 if never.
-int lastPlayed(Show s, AppSettings settings) {
-  var best = 0;
-  for (final e in s.episodes) {
-    final p = (settings.episode(episodeKey(e.torrent.id, e.file.id))['played'] as int?) ?? 0;
-    if (p > best) best = p;
-  }
-  return best;
+int lastPlayed(Show s, AppSettings settings) =>
+    s.episodes.fold(0, (best, e) => playedAt(e, settings) > best ? playedAt(e, settings) : best);
+
+/// The release of [g] to play: the one played last, else a downloaded one, else the best.
+Episode releaseToPlay(EpisodeGroup g) {
+  final s = AppServices.instance;
+  return g.best(played: (e) => playedAt(e, s.settings), downloaded: (e) => s.downloads.localPath(e) != null);
 }
 
 /// Played shows first (most recent first), then the rest in TorBox order (newest torrents first).
@@ -32,46 +32,47 @@ List<Show> sortByLastPlayed(List<Show> shows, AppSettings settings) {
 }
 
 class _Continue {
-  _Continue(this.show, this.index, this.label, this.progress);
+  _Continue(this.show, this.episode, this.label, this.progress, {this.previous});
   final Show show;
-  final int index;
+  final Episode episode;
   final String label;
   final double progress;
-  Episode get episode => show.episodes[index];
+  final Episode? previous; // the finished one before it, for the picture
 }
 
 /// The episode to continue in each recently played show: the last one opened, or the next one if that was finished.
 List<_Continue> _continueList(List<Show> shows, AppSettings settings) {
   final out = <_Continue>[];
   for (final s in shows) {
-    var bestI = -1, bestT = 0;
-    for (var i = 0; i < s.episodes.length; i++) {
-      final e = s.episodes[i];
-      final t = (settings.episode(episodeKey(e.torrent.id, e.file.id))['played'] as int?) ?? 0;
-      if (t > bestT) (bestI, bestT) = (i, t);
+    Episode? last;
+    var lastT = 0;
+    for (final e in s.episodes) {
+      final t = playedAt(e, settings);
+      if (t > lastT) (last, lastT) = (e, t);
     }
-    if (bestI < 0) continue;
-    final e = s.episodes[bestI];
-    final st = settings.episode(episodeKey(e.torrent.id, e.file.id));
+    if (last == null) continue;
+    final st = settings.episode(episodeKey(last.torrent.id, last.file.id));
     final pos = (st['pos'] as int?) ?? 0, dur = (st['dur'] as int?) ?? 0;
     final finished = dur > 0 && dur - pos < 120000;
     if (finished) {
-      if (bestI + 1 >= s.episodes.length) continue; // watched the last one
-      out.add(_Continue(s, bestI + 1, 'Up next · ${s.episodes[bestI + 1].title}', 0));
+      final list = s.playlist(last, downloaded: (e) => AppServices.instance.downloads.localPath(e) != null);
+      final i = list.indexOf(last) + 1;
+      if (i >= list.length) continue; // watched the last one
+      out.add(_Continue(s, list[i], 'Up next · ${list[i].title}', 0, previous: last));
     } else {
       final left = dur > 0 ? ((dur - pos) / 60000).ceil() : 0;
-      out.add(_Continue(s, bestI, '${e.title}${left > 0 ? ' · $left min left' : ''}', dur > 0 ? pos / dur : 0));
+      out.add(_Continue(s, last, '${last.title}${left > 0 ? ' · $left min left' : ''}', dur > 0 ? pos / dur : 0));
     }
     if (out.length >= 12) break;
   }
   return out;
 }
 
-Future<void> openEpisode(BuildContext context, Show s, int index, {int? startMs}) async {
-  final e = s.episodes[index];
+Future<void> openEpisode(BuildContext context, Show s, Episode e, {int? startMs}) async {
   if (!await confirmStream(context, e) || !context.mounted) return;
+  final list = s.playlist(e, downloaded: (x) => AppServices.instance.downloads.localPath(x) != null);
   await Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => PlayerScreen(episode: e, showTitle: s.title, episodes: s.episodes, index: index, startMs: startMs),
+    builder: (_) => PlayerScreen(episode: e, showTitle: s.title, episodes: list, index: list.indexOf(e), startMs: startMs),
   ));
 }
 
@@ -147,7 +148,7 @@ class _ContinueCard extends StatelessWidget {
       width: 220,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => openEpisode(context, item.show, item.index),
+        onTap: () => openEpisode(context, item.show, item.episode),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
@@ -158,7 +159,7 @@ class _ContinueCard extends StatelessWidget {
                   listenable: art,
                   builder: (context, _) {
                     // The frame where you stopped; for "Up next", that episode's frame if any, else the cover.
-                    final f = art.thumb(item.episode) ?? (item.index > 0 ? art.thumb(item.show.episodes[item.index - 1]) : null);
+                    final f = art.thumb(item.episode) ?? (item.previous != null ? art.thumb(item.previous!) : null);
                     return f != null ? Image.file(f, fit: BoxFit.cover, cacheWidth: 480) : CoverImage(show: item.show);
                   },
                 ),
@@ -199,7 +200,8 @@ class _ShowPoster extends StatelessWidget {
   Widget build(BuildContext context) {
     final dl = AppServices.instance.downloads;
     final downloaded = show.episodes.where((e) => dl.localPath(e) != null).length;
-    final n = show.episodes.length;
+    final n = show.groups.length;
+    final seasons = show.seasons.where((s) => s != 0).length;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -228,7 +230,7 @@ class _ShowPoster extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(show.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.2)),
-        Text('$n episode${n == 1 ? '' : 's'}', style: Theme.of(context).textTheme.bodySmall),
+        Text('${seasons > 1 ? '$seasons seasons · ' : ''}$n episode${n == 1 ? '' : 's'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
   }

@@ -51,6 +51,11 @@ class AppSettings {
   void setJimakuEntry(int torrentId, int entryId) =>
       _set('jimaku_entries', {...((_data['jimaku_entries'] as Map?) ?? const {}), '$torrentId': entryId});
 
+  /// The same per season of a show ("title|season"), across its torrents.
+  int? jimakuSeasonEntry(String key) => (((_data['jimaku_seasons'] as Map?) ?? const {})[key] as num?)?.toInt();
+  void setJimakuSeasonEntry(String key, int entryId) =>
+      _set('jimaku_seasons', {...((_data['jimaku_seasons'] as Map?) ?? const {}), key: entryId});
+
   bool get pauseOnLookup => (_data['pause_on_lookup'] as bool?) ?? true;
   set pauseOnLookup(bool v) => _set('pause_on_lookup', v);
   double get subtitleSize => ((_data['subtitle_size'] as num?) ?? 26).toDouble();
@@ -77,6 +82,10 @@ class AppSettings {
   set nyaaCategory(String v) => _set('nyaa_category', v);
   bool get nyaaTrusted => (_data['nyaa_trusted'] as bool?) ?? false;
   set nyaaTrusted(bool v) => _set('nyaa_trusted', v);
+
+  /// Torrent search results by season and episode instead of one flat list.
+  bool get searchGrouped => (_data['search_grouped'] as bool?) ?? true;
+  set searchGrouped(bool v) => _set('search_grouped', v);
 
   /// Words mined on the phone (dictionary forms), shown as "mined" until a snapshot includes them.
   List<String> get minedWords => ((_data['mined_words'] as List?) ?? const []).cast<String>();

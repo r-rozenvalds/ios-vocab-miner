@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../anki/card_queue.dart';
 import '../anki/media.dart';
 import '../app/analysis.dart';
+import '../app/background.dart';
 import '../app/library.dart';
 import '../app/services.dart';
 import '../app/settings.dart';
@@ -128,7 +129,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
   int _hwdecRetries = 0;
   bool _wasBackground = false;
   Timer? _hwdecTimer;
-  Timer? _thumbTimer, _firstThumb;
+  Timer? _thumbTimer, _firstThumb, _homeBarTimer;
 
   // Phase 5: analysis (coverage, i+1), transcript, OP/ED skip.
   TrackAnalysis? _analysis;
@@ -182,6 +183,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _services.dictionary.addListener(_onDictionary);
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _hideHomeBar();
     _subs.addAll([
       _player.stream.position.listen((p) {
         if (!mounted) return;
@@ -226,6 +228,15 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _firstThumb = Timer(const Duration(seconds: 25), _captureThumb);
     _thumbTimer = Timer.periodic(const Duration(seconds: 90), (_) {
       if (_playing) _captureThumb();
+    });
+  }
+
+  /// Asks iOS again to hide the home bar, once the rotation to landscape (or the return to the app) is over.
+  void _hideHomeBar() {
+    _homeBarTimer?.cancel();
+    _homeBarTimer = Timer(const Duration(milliseconds: 1500), () async {
+      final r = await BackgroundTask.refreshHomeIndicator();
+      if (r != null) log('player: home bar: $r');
     });
   }
 
@@ -368,6 +379,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     // Only after a real trip to the background (paused): Control Center or a notification only makes the app
     // "inactive", and the decoder survives that.
     if (state == AppLifecycleState.paused) _wasBackground = true;
+    if (state == AppLifecycleState.resumed) _hideHomeBar();
     if (state == AppLifecycleState.resumed && _wasBackground && _dur > Duration.zero) {
       _wasBackground = false;
       _resetHwdec().catchError((Object e) => log('player: hwdec reset: $e'));
@@ -425,7 +437,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       if (ja.isNotEmpty) return _select(EmbeddedSub(ja.first.id), save: false);
     }
 
-    final entry = _services.settings.jimakuEntryFor(widget.episode.torrent.id);
+    final entry = jimakuEntryOf(widget.episode, _services.settings);
     if (entry != null && _services.settings.jimakuKey.isNotEmpty) {
       if (mounted) setState(() => _subStatus = 'Fetching subtitles from Jimaku…');
       final t = await _autoJimaku(entry);
@@ -557,11 +569,12 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
       if (mounted) setState(() => _subStatus = 'Downloading ${file.name}…');
       try {
         final t = await _loadJimaku(entry.id, file);
-        _services.settings.setJimakuEntry(widget.episode.torrent.id, entry.id);
+        rememberJimakuEntry(widget.episode, entry.id, _services.settings);
         if (mounted) setState(() => _subStatus = '');
         await _select(t);
         _toast('Next episodes of this show will use ${entry.name} automatically');
       } catch (e) {
+        log('jimaku: ${file.name} failed: $e');
         _toast('$e');
       }
       if (mounted) setState(() => _subStatus = '');
@@ -642,6 +655,7 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     _toastTimer?.cancel();
     _thumbTimer?.cancel();
     _firstThumb?.cancel();
+    _homeBarTimer?.cancel();
     _services.known.removeListener(_onKnownChanged);
     _services.dictionary.removeListener(_onDictionary);
     WidgetsBinding.instance.removeObserver(this);
@@ -847,7 +861,8 @@ class _PlayerScreenState extends State<PlayerScreen> with WidgetsBindingObserver
     final id = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
     final title = widget.showTitle.isNotEmpty ? widget.showTitle : cleanShowName(widget.episode.torrent.name);
     final number = widget.episode.number;
-    final source = '$title ${number != null ? 'E$number' : widget.episode.title}';
+    final season = widget.episode.season;
+    final source = '$title ${number != null ? '${season == 1 ? '' : 'S$season'}E$number' : widget.episode.title}';
     final card = CardData(
       entry: r.entry,
       sentence: _lookupText,

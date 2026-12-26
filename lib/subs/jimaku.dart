@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/subtitles/episodes.dart';
+import '../spike/log.dart';
 
 const _api = 'https://jimaku.cc/api';
 final _subExt = RegExp(r'\.(ass|ssa|srt|vtt)$', caseSensitive: false);
@@ -67,17 +68,32 @@ class JimakuClient {
 
   /// Downloads a file, from the on-disk cache when we've fetched it before.
   Future<Uint8List> download(JimakuFile f) async {
-    final cache = File('${(await getApplicationSupportDirectory()).path}/jimaku/${_safe(f.url)}');
+    final cache = File('${(await getApplicationSupportDirectory()).path}/jimaku/${cacheName(f.url)}');
     if (await cache.exists()) return cache.readAsBytes();
     final r = await _http.get(Uri.parse(f.url), headers: _headers);
     if (r.statusCode != 200) throw JimakuException('Jimaku download failed: HTTP ${r.statusCode}');
-    await cache.parent.create(recursive: true);
-    await cache.writeAsBytes(r.bodyBytes, flush: true);
+    try {
+      await cache.parent.create(recursive: true);
+      await cache.writeAsBytes(r.bodyBytes, flush: true);
+    } catch (e) {
+      log('jimaku: not cached: $e'); // the subtitles still work, only not offline
+    }
     return r.bodyBytes;
   }
 }
 
-String _safe(String url) => url.replaceAll(RegExp(r'^https?://'), '').replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_');
+/// The cache file name for a URL. File names are limited to 255 bytes, and a Japanese character takes 9 in an encoded
+/// URL, so long ones keep only their end plus a hash of the whole URL.
+String cacheName(String url) {
+  final safe = url.replaceAll(RegExp(r'^https?://'), '').replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_');
+  if (safe.length <= 200) return safe;
+  var h = 0xcbf29ce484222325; // FNV-1a, 64 bits
+  for (final b in utf8.encode(url)) {
+    h = (h ^ b) * 0x100000001b3;
+  }
+  final hex = (h >>> 32).toRadixString(16).padLeft(8, '0') + (h & 0xffffffff).toRadixString(16).padLeft(8, '0');
+  return '${hex}_${safe.substring(safe.length - 100)}';
+}
 
 List<JimakuEntry> parseEntries(List list) => [
       for (final e in list.cast<Map<String, dynamic>>())

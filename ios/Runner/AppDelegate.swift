@@ -48,6 +48,22 @@ final class KagayakuBackground: NSObject, FlutterPlugin {
         self?.end()
       }
       result(task != .invalid)
+    case "refreshHomeIndicator":
+      // Flutter sets the "auto-hide the home bar" flag once, when the player opens; asked during the rotation to
+      // landscape, iOS can miss it. Ask again, and report what each view controller answers (for the log).
+      var report = [String]()
+      for scene in UIApplication.shared.connectedScenes {
+        guard let windows = (scene as? UIWindowScene)?.windows else { continue }
+        for window in windows {
+          var next = window.rootViewController
+          while let vc = next {
+            vc.setNeedsUpdateOfHomeIndicatorAutoHidden()
+            report.append("\(type(of: vc)) autoHide=\(vc.prefersHomeIndicatorAutoHidden) key=\(window.isKeyWindow)")
+            next = vc.presentedViewController
+          }
+        }
+      }
+      result(report.joined(separator: ", "))
     case "endBackgroundTask":
       end()
       result(nil)

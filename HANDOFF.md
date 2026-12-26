@@ -1,4 +1,4 @@
-# Handoff: state on 2026-12-04 and what to do next
+# Handoff: state on 2026-12-26 and what to do next
 
 Read this first, then PLAN.md (the full design) and SPIKES.md (what was measured on the phone).
 
@@ -11,7 +11,9 @@ Read this first, then PLAN.md (the full design) and SPIKES.md (what was measured
 | 2 Player MVP | Done, tested on the iPhone: library → episodes → player, tap lookup, resume |
 | 2b Jimaku | Done, tested: "Find on Jimaku" works; the next episode fetches its subtitles by itself |
 | 3 Anki mining | Done, tested (CI #8): card looks right; TTS word audio and the sentence clip both work |
-| 4–6 | Not started (see the end of this file) |
+| 4 Away from home | Done, tested (CI #12), except airplane mode |
+| 5 Study features, home screen, adding torrents | Done; CI #15 used on the phone (log of 2026-12-23): search, cached marks, adding, chapters and analysis work |
+| 6 Polish | Started: see "Seasons, episodes and releases" |
 
 User feedback on build #8 (iPhone, iOS 27.2) gave two issues. A later test (same build) added four more. The
 fixes below are pushed and await the user's test of the next CI build:
@@ -49,7 +51,29 @@ fixes below are pushed and await the user's test of the next CI build:
   in CI. Keep new native code in that file: it's already in the Xcode project.
 - **Never commit API keys.** The repo is public. The user types the TorBox and Jimaku keys into the app.
 
-## Adding torrents from the phone (2026-12-23): awaiting the user's test
+## Seasons, episodes and releases (2026-12-26): awaiting the user's test
+
+From the user's feedback on CI #15:
+
+- **Library grouped by show → season → episode** (`lib/app/library.dart`): torrents with the same title
+  (`titleKey`) are one `Show`; `Show.groups` has one `EpisodeGroup` per episode with all its `releases`.
+  `Show.playlist` picks one release per episode for previous/next (same torrent, then same group).
+  `lib/ui/episodes_screen.dart` has season chips and an "N releases" sheet. Different names of one show
+  (romaji vs English) merge only when a release name mentions both (`titleAliases`, `mergeTitles`).
+- **Release names** are parsed in `lib/core/subtitles/release.dart` (mobile only; `episodes.dart` must stay
+  identical to the desktop). Season packs: season from the file name, else its folders, else the torrent name.
+- **Jimaku entries** are remembered per season (`jimaku_seasons`), then per torrent (`jimakuEntryOf`).
+- **Search by episode:** "show e05" / "show s2e5" sends up to 3 Nyaa searches (`searchTerms`); results are grouped
+  (`groupResults`), including packs that can hold the episode. After adding a cached torrent, a message offers to open
+  its episodes.
+- **"File name too long" when choosing a Jimaku file:** the cache file was named after the percent-encoded URL (9
+  bytes per Japanese character; the limit is 255). `cacheName` shortens it; a failed cache write no longer loses the file.
+- **Home bar stays visible:** Flutter sets the auto-hide flag once, while rotating. The cause isn't confirmed. The
+  player now asks iOS again 1.5 s after opening and after resuming (`refreshHomeIndicator`), and logs
+  `player: home bar: … autoHide=…`. If it still shows with autoHide=true, iOS itself is keeping it (it comes back on
+  every touch and hides after a few seconds without one).
+
+## Adding torrents from the phone (2026-12-23): works on the phone
 
 TorBox's own search service (search-api.torbox.app) isn't documented for Essential and its host didn't resolve,
 so the app searches **Nyaa** instead and adds the pick with `createtorrent` (main API, Essential has API access).

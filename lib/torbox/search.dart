@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/subtitles/release.dart';
+
 class NyaaCategory {
   const NyaaCategory(this.id, this.label);
   final String id;
@@ -171,6 +173,21 @@ class NyaaClient {
   NyaaClient({http.Client? client}) : _http = client ?? http.Client();
   final http.Client _http;
 
+  /// [search], understanding "show e05", "show s2e5" and "show season 2": Nyaa only matches whole words, so it's asked
+  /// for the different ways releases write that. Fails only when every request does.
+  Future<List<NyaaResult>> searchEpisodes(String query, {String category = '1_0', bool trustedOnly = false}) async {
+    Object? error;
+    final lists = await Future.wait([
+      for (final q in searchTerms(query))
+        search(q, category: category, trustedOnly: trustedOnly).then<List<NyaaResult>?>((r) => r, onError: (Object e) {
+          error = e;
+          return null;
+        }),
+    ]);
+    if (lists.every((l) => l == null)) throw error!;
+    return {for (final l in lists) for (final r in l ?? const <NyaaResult>[]) r.hash: r}.values.toList();
+  }
+
   /// Up to 75 results (Nyaa's RSS page size), newest first.
   Future<List<NyaaResult>> search(String query, {String category = '1_0', bool trustedOnly = false}) async {
     final uri = Uri.https('nyaa.si', '/', {'page': 'rss', 'q': query, 'c': category, 'f': trustedOnly ? '2' : '0'});
@@ -178,4 +195,76 @@ class NyaaClient {
     if (r.statusCode != 200) throw Exception('Nyaa HTTP ${r.statusCode}');
     return parseNyaaRss(utf8.decode(r.bodyBytes, allowMalformed: true));
   }
+}
+
+/// The Nyaa searches for a typed query (see [NyaaClient.searchEpisodes]).
+List<String> searchTerms(String query) {
+  final q = parseSearchQuery(query);
+  String two(int n) => '$n'.padLeft(2, '0');
+  final s = q.season, e = q.episode;
+  if (e != null) {
+    return [
+      s == null || s == 1 ? q.text : '${q.text} S${two(s)}',
+      s == null || s == 1 ? '${q.text} ${two(e)}' : '${q.text} S$s ${two(e)}',
+      '${q.text} S${two(s ?? 1)}E${two(e)}',
+    ];
+  }
+  if (s != null) return ['${q.text} S${two(s)}', '${q.text} S$s', '${q.text} Season $s'];
+  return [query.trim()];
+}
+
+/// Search results of one season of a show.
+class SearchGroup {
+  SearchGroup(this.title, this.season);
+  final String title;
+  final int? season; // null: packs of several seasons
+
+  /// Episode number → its releases, newest episode first. Number null comes first: whole seasons, batches, movies.
+  final List<(int?, List<NyaaResult>)> episodes = [];
+}
+
+/// Groups results by show, season and episode, keeping their order within an episode. With [episode] (and [season]),
+/// only what can contain it. Shows with the most results come first.
+List<SearchGroup> groupResults(List<NyaaResult> results, {int? season, int? episode}) {
+  final shows = <String, Map<int?, Map<int?, List<NyaaResult>>>>{};
+  final titles = <String, String>{};
+  final counts = <String, int>{};
+  final info = {for (final r in results) r: parseRelease(r.title)};
+  final aliases = <String, Set<String>>{};
+  info.forEach((r, i) => aliases
+      .putIfAbsent(titleKey(i.title.isEmpty ? r.title : i.title), () => {})
+      .addAll(titleAliases(r.title)));
+  final merged = mergeTitles(aliases);
+  for (final r in results) {
+    final i = info[r]!;
+    if (episode != null && !i.covers(season, episode)) continue;
+    if (episode == null && season != null && i.season != null && !(i.season! <= season && season <= (i.lastSeason ?? i.season!))) {
+      continue;
+    }
+    final title = i.title.isEmpty ? r.title : i.title;
+    final key = merged[titleKey(title)]!;
+    titles.putIfAbsent(key, () => title);
+    counts[key] = (counts[key] ?? 0) + 1;
+    shows
+        .putIfAbsent(key, () => {})
+        .putIfAbsent(i.multiSeason ? null : i.season ?? 1, () => {})
+        .putIfAbsent(i.isSingle ? i.episode : null, () => [])
+        .add(r);
+  }
+  final order = shows.keys.toList();
+  final first = {for (var i = 0; i < order.length; i++) order[i]: i};
+  order.sort((a, b) => counts[a] != counts[b] ? counts[b]!.compareTo(counts[a]!) : first[a]!.compareTo(first[b]!));
+  final out = <SearchGroup>[];
+  for (final key in order) {
+    final seasons = shows[key]!;
+    for (final s in seasons.keys.toList()..sort((a, b) => (a ?? 1000).compareTo(b ?? 1000))) {
+      final eps = seasons[s]!;
+      final g = SearchGroup(titles[key]!, s);
+      for (final e in eps.keys.toList()..sort((a, b) => (b ?? 100000).compareTo(a ?? 100000))) {
+        g.episodes.add((e, eps[e]!));
+      }
+      out.add(g);
+    }
+  }
+  return out;
 }

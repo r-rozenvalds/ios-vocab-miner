@@ -3,10 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/library.dart';
 import '../app/services.dart';
-import '../app/settings.dart';
 import '../spike/log.dart';
 import '../spike/spike_ui.dart';
-import '../torbox/client.dart';
 import '../torbox/search.dart';
 import 'add_torrent_screen.dart';
 import 'anki_queue.dart';
@@ -14,6 +12,7 @@ import 'downloads_ui.dart';
 import 'history_screen.dart';
 import 'home_view.dart';
 import 'player_screen.dart';
+import 'episodes_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -31,6 +30,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     playerClosed.addListener(_refresh); // re-sort by last played, update "Continue watching"
+    _services.shows.addListener(_onShows); // also reloaded after adding a torrent
     _services.incomingMagnet.addListener(_onMagnet);
     if (_services.torbox != null) _load();
     WidgetsBinding.instance.addPostFrameCallback((_) => _onMagnet()); // opened from a magnet link
@@ -55,9 +55,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (mounted) setState(() {});
   }
 
+  void _onShows() {
+    if (mounted) setState(() => _shows = _services.shows.value);
+  }
+
   @override
   void dispose() {
     playerClosed.removeListener(_refresh);
+    _services.shows.removeListener(_onShows);
     _services.incomingMagnet.removeListener(_onMagnet);
     super.dispose();
   }
@@ -69,9 +74,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     try {
       final torrents = await client.myList(bypassCache: bypass);
       final shows = buildLibrary(torrents);
-      log('library: ${torrents.length} torrents, ${shows.length} with video');
+      log('library: ${torrents.length} torrents, ${shows.length} shows');
       _services.shows.value = shows;
-      if (mounted) setState(() => _shows = shows);
     } catch (e) {
       log('library error: $e');
       if (mounted) setState(() => _error = '$e');
@@ -135,7 +139,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ],
       ),
       body: Column(children: [
-        const _DictionaryBanner(),
+        const DictionaryBanner(),
         if (_loading) const LinearProgressIndicator(),
         if (_services.torbox?.offlineSince case final since? when _shows != null)
           Container(
@@ -174,103 +178,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
-class EpisodesScreen extends StatefulWidget {
-  const EpisodesScreen({super.key, required this.show});
-  final Show show;
-  @override
-  State<EpisodesScreen> createState() => _EpisodesScreenState();
-}
-
-class _EpisodesScreenState extends State<EpisodesScreen> {
-  void _refresh() => setState(() {});
-
-  @override
-  void initState() {
-    super.initState();
-    playerClosed.addListener(_refresh); // progress bars, after the player (maybe a later episode) closes
-  }
-
-  @override
-  void dispose() {
-    playerClosed.removeListener(_refresh);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = AppServices.instance.settings;
-    final eps = widget.show.episodes;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.show.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      body: Column(children: [
-        const _DictionaryBanner(),
-        Expanded(
-          child: ListView.separated(
-            itemCount: eps.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final e = eps[i];
-              final st = settings.episode(episodeKey(e.torrent.id, e.file.id));
-              final pos = (st['pos'] as int?) ?? 0, dur = (st['dur'] as int?) ?? 0;
-              final progress = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : 0.0;
-              final jaSubs = e.japaneseCandidates.isNotEmpty;
-              final cov = st['cov'] as Map?;
-              final thumb = AppServices.instance.art.thumb(e);
-              return ListTile(
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: SizedBox(
-                    width: 96,
-                    height: 54,
-                    child: thumb != null
-                        ? Image.file(thumb, fit: BoxFit.cover, cacheWidth: 240)
-                        : ColoredBox(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: Center(
-                              child: Text(e.number != null ? '${e.number}' : '▶',
-                                  style: Theme.of(context).textTheme.titleMedium),
-                            ),
-                          ),
-                  ),
-                ),
-                title: Row(children: [
-                  Text(e.title),
-                  if (jaSubs)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 6),
-                      child: Tooltip(message: 'Subtitle file in the torrent', child: Icon(Icons.subtitles, size: 18)),
-                    ),
-                ]),
-                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${e.file.name} · ${fmtSize(e.file.size)}', maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (cov != null)
-                    Text('Known ${cov['pct']}% · ${cov['unknown']} unknown words · ${cov['i1']} i+1 lines',
-                        style: TextStyle(color: Theme.of(context).colorScheme.primary)),
-                  DownloadStatusLine(episode: e),
-                  if (progress > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: LinearProgressIndicator(value: progress, minHeight: 3),
-                    ),
-                ]),
-                trailing: DownloadButton(episode: e),
-                onTap: () async {
-                  if (!await confirmStream(context, e) || !context.mounted) return;
-                  Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => PlayerScreen(episode: e, showTitle: widget.show.title, episodes: eps, index: i)));
-                },
-              );
-            },
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
 /// Shows "Unpacking the dictionary…" (or an error) until the dictionary is ready.
-class _DictionaryBanner extends StatelessWidget {
-  const _DictionaryBanner();
+class DictionaryBanner extends StatelessWidget {
+  const DictionaryBanner({super.key});
   @override
   Widget build(BuildContext context) {
     final s = AppServices.instance;
