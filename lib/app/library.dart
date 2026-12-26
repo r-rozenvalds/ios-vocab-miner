@@ -104,6 +104,24 @@ class Show {
 int playedAt(Episode e, AppSettings settings) =>
     (settings.episode(episodeKey(e.torrent.id, e.file.id))['played'] as int?) ?? 0;
 
+/// Removed from "Continue watching" by the user, and not played since. [e] is the show's last played episode.
+bool hiddenFromContinue(Episode e, AppSettings settings) {
+  final hidden = settings.episode(episodeKey(e.torrent.id, e.file.id))['cont_hidden'] as int?;
+  return hidden != null && playedAt(e, settings) <= hidden;
+}
+
+/// Removes [e]'s show from "Continue watching" (or puts it back). The position and the torrent stay.
+void setHiddenFromContinue(Episode e, bool hidden, AppSettings settings) {
+  final key = episodeKey(e.torrent.id, e.file.id);
+  final st = settings.episode(key);
+  if (hidden) {
+    st['cont_hidden'] = DateTime.now().millisecondsSinceEpoch;
+  } else {
+    st.remove('cont_hidden');
+  }
+  settings.setEpisode(key, st);
+}
+
 /// The Jimaku entry chosen for this season (entries are per season), else the one chosen for its torrent.
 int? jimakuEntryOf(Episode e, AppSettings settings) =>
     settings.jimakuSeasonEntry(_seasonKey(e)) ?? (e.multiSeason ? null : settings.jimakuEntryFor(e.torrent.id));

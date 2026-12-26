@@ -73,6 +73,9 @@ From the user's feedback on CI #15:
   `player: home bar: … autoHide=…`. If it still shows with autoHide=true, iOS itself is keeping it (it comes back on
   every touch and hides after a few seconds without one).
 
+- **Continue watching:** ✕ on a card removes the show from the row (`cont_hidden` in the episode state) until it's
+  played again; Undo in the message. Nothing else is deleted.
+
 ## Adding torrents from the phone (2026-12-23): works on the phone
 
 TorBox's own search service (search-api.torbox.app) isn't documented for Essential and its host didn't resolve,

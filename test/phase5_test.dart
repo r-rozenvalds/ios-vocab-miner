@@ -28,6 +28,25 @@ void main() {
     expect(runs, [(30000, 117000)]);
   });
 
+  test('a show removed from Continue watching comes back when played again', () async {
+    final dir = await Directory.systemTemp.createTemp('kgy_set');
+    addTearDown(() => dir.delete(recursive: true));
+    final settings = await AppSettings.load(dir: dir);
+    final e = _show(1, 'A').episodes.single;
+    settings.setEpisode(episodeKey(1, 10), {'pos': 5000, 'played': 1000});
+    expect(hiddenFromContinue(e, settings), isFalse);
+    setHiddenFromContinue(e, true, settings);
+    expect(hiddenFromContinue(e, settings), isTrue);
+    expect(settings.episode(episodeKey(1, 10))['pos'], 5000);
+    setHiddenFromContinue(e, false, settings);
+    expect(hiddenFromContinue(e, settings), isFalse);
+    setHiddenFromContinue(e, true, settings);
+    final later = DateTime.now().millisecondsSinceEpoch + 1000;
+    settings.setEpisode(episodeKey(1, 10), {...settings.episode(episodeKey(1, 10)), 'played': later});
+    expect(hiddenFromContinue(e, settings), isFalse);
+    await settings.flush();
+  });
+
   test('shows played most recently come first, the rest keep TorBox order', () async {
     final dir = await Directory.systemTemp.createTemp('kgy_set');
     addTearDown(() => dir.delete(recursive: true));

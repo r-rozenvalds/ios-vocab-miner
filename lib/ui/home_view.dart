@@ -50,7 +50,7 @@ List<_Continue> _continueList(List<Show> shows, AppSettings settings) {
       final t = playedAt(e, settings);
       if (t > lastT) (last, lastT) = (e, t);
     }
-    if (last == null) continue;
+    if (last == null || hiddenFromContinue(last, settings)) continue;
     final st = settings.episode(episodeKey(last.torrent.id, last.file.id));
     final pos = (st['pos'] as int?) ?? 0, dur = (st['dur'] as int?) ?? 0;
     final finished = dur > 0 && dur - pos < 120000;
@@ -77,10 +77,30 @@ Future<void> openEpisode(BuildContext context, Show s, Episode e, {int? startMs}
 }
 
 class HomeView extends StatelessWidget {
-  const HomeView({super.key, required this.shows, required this.onRefresh, required this.onOpenShow});
+  const HomeView({super.key, required this.shows, required this.onRefresh, required this.onOpenShow, required this.onChanged});
   final List<Show> shows; // already sorted
   final Future<void> Function() onRefresh;
   final void Function(Show) onOpenShow;
+  final VoidCallback onChanged; // rebuild: "Continue watching" was edited
+
+  void _remove(BuildContext context, _Continue item) {
+    final settings = AppServices.instance.settings;
+    final last = item.previous ?? item.episode;
+    setHiddenFromContinue(last, true, settings);
+    onChanged();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('Removed ${item.show.title} from Continue watching'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            setHiddenFromContinue(last, false, settings);
+            onChanged();
+          },
+        ),
+      ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +121,7 @@ class HomeView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: cont.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, i) => _ContinueCard(item: cont[i]),
+                itemBuilder: (context, i) => _ContinueCard(item: cont[i], onRemove: () => _remove(context, cont[i])),
               ),
             ),
           ),
@@ -138,8 +158,9 @@ class _Heading extends StatelessWidget {
 }
 
 class _ContinueCard extends StatelessWidget {
-  const _ContinueCard({required this.item});
+  const _ContinueCard({required this.item, required this.onRemove});
   final _Continue item;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +193,18 @@ class _ContinueCard extends StatelessWidget {
                   ),
                 ),
                 const Center(child: Icon(Icons.play_circle_fill, size: 44, color: Color(0xDDFFFFFF))),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: IconButton(
+                    tooltip: 'Remove from Continue watching',
+                    onPressed: onRemove,
+                    icon: const DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+                      child: Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close, size: 18, color: Colors.white)),
+                    ),
+                  ),
+                ),
                 if (item.progress > 0)
                   Positioned(
                     left: 0,

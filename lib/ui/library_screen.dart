@@ -168,6 +168,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           : HomeView(
                               shows: sortByLastPlayed(_shows!, _services.settings),
                               onRefresh: () => _load(bypass: true),
+                              onChanged: _refresh,
                               onOpenShow: (s) => Navigator.of(context)
                                   .push(MaterialPageRoute(builder: (_) => EpisodesScreen(show: s)))
                                   .then((_) => _refresh()),
